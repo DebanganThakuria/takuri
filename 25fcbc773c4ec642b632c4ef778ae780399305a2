@@ -1,0 +1,4 @@
+src/lib/lib.test.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-12T19:04:09.362Z 1-31,33,35-62,64-94,96-100,102-114,116-140,142-147,149-160,162-177,179-182,184-190,192-206,208-236,238-247,249-291
+---
+{"schema_version": "authorship/3.0.0", "base_commit_sha": "HEAD~1", "prompts": {"8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-12T19:04:09.362Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 276, "overriden_lines": 0}}}
