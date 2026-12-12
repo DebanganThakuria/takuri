@@ -1,0 +1,4 @@
+src/components/Sprint.tsx
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-12T18:58:10.401Z 1-4,6-10,12,14-17,19-31,33-37,39,41-47,49-59,61-78,80-104
+---
+{"schema_version": "authorship/3.0.0", "base_commit_sha": "HEAD~1", "prompts": {"8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-12T18:58:10.401Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 94, "overriden_lines": 0}}}
