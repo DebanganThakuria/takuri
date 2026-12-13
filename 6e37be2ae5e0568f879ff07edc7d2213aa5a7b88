@@ -1,0 +1,4 @@
+src/components/Logo.tsx
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T08:04:10.234Z 1-6,10-16,19-31
+---
+{"schema_version": "authorship/3.0.0", "base_commit_sha": "HEAD~1", "prompts": {"8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T08:04:10.234Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 26, "overriden_lines": 0}}}
