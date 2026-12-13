@@ -1,0 +1,6 @@
+scripts/perf-bench.js
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T07:57:25.329Z 1-10,12-51,53-54,56,58-73,75-101,103-106,108-110,112-114
+src/lib/cache.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T07:58:28.561Z 1-4,6-7,9,11-19,21-31,33-37,39,41-57,59-63,66-76,78,80-87
+---
+{"schema_version": "authorship/3.0.0", "base_commit_sha": "HEAD~1", "prompts": {"8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T07:57:25.329Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 106, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T07:58:28.561Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 75, "overriden_lines": 0}}}
