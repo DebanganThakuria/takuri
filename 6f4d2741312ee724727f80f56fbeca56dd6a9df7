@@ -1,0 +1,22 @@
+e2e/buttons.spec.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:48:23.675Z 1-3,23,25-32,43,53
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:35:06.312Z 5-11,13,15-16,18,20-22,35-36,39-42,44,47-52,54-58
+e2e/crawl.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:48:23.675Z 1-3,5-8,10-11,13-19,22,27,29-50,52-85,87-92,94-95,112-114,117,119,121-135
+e2e/deletes.spec.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:45:43.032Z 1,6,14,21,23,53-54,56-57,65-68,70-72,76-78,80-87,90-93,95-97
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:48:58.772Z 3,7-9,16-17,22,24-26,28,30-33,37-52,55,59,64,74-75,94
+e2e/fixtures.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:33:44.064Z 1,3-12,14-16,18-20,22,24-42,44-49,51-54,56-58,60-66,68-74,76-80,82-103,105
+e2e/screens.spec.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:34:37.190Z 1-2,4,6-18,20-25,27-37,40-43,45-48
+e2e/screens.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:34:28.016Z 1-2,4-19,21-28,30,32-65,67-68
+e2e/settings.spec.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:43:20.019Z 1-2,4-5,7,9-12,15-16,18,20-27,29-35,37-53,55-64,66-74,76-81,83-85,87-88,93,95-104,106-114
+e2e/smoke.spec.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:34:13.947Z 1,3-7,9-24,26-31,33-36,38-50,52-58,60-65,67-74,76-81,83-86,88-93,95-103,105-115,117-127
+playwright.config.ts
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:33:31.683Z 1,3-4,6-41,43-47
+---
+{"schema_version": "authorship/3.0.0", "base_commit_sha": "HEAD~1", "prompts": {"8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:48:23.675Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 46, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:35:06.312Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 46, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:45:43.032Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 74, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:48:58.772Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 74, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:33:44.064Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 92, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:34:37.190Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 41, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:34:28.016Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 63, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:43:20.019Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 95, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:34:13.947Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 113, "overriden_lines": 0}, "8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-13T11:33:31.683Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 44, "overriden_lines": 0}}}
