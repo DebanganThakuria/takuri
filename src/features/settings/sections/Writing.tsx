@@ -1,5 +1,6 @@
 import type { Settings } from '../../../lib/types'
 import { PROSE_FONTS } from '../../../components/editor/fonts'
+import { EDITOR_SIZE } from '../../../lib/settings'
 import { Range, Row, Toggle } from '../controls'
 import { useSettings } from '../useSettings'
 
@@ -38,8 +39,8 @@ export function Writing() {
           <Range
             label="Text size"
             value={s.editorSize}
-            min={14}
-            max={26}
+            min={EDITOR_SIZE.min}
+            max={EDITOR_SIZE.max}
             step={1}
             onChange={(v) => set({ editorSize: v })}
             fmt={(v) => `${v}px`}

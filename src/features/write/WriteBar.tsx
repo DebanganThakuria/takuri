@@ -2,8 +2,13 @@ import { memo } from 'react'
 import { Columns2, Eye, Maximize2, Minimize2, PanelLeft, PanelRight, PenLine, Type } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { patchChapter } from '../../lib/actions'
+import { EDITOR_SIZE } from '../../lib/settings'
 import { SprintButton } from '../../components/Sprint'
 import { GuideButton } from '../../components/guide/GuideButton'
+
+/** Sets the editor text size, kept within the range Settings offers. */
+const setSize = (v: number) =>
+  useStore.getState().setSettings({ editorSize: Math.min(EDITOR_SIZE.max, Math.max(EDITOR_SIZE.min, v)) })
 
 /** Toolbar above the editor. Memoised: typing does not redraw it. */
 export const WriteBar = memo(function WriteBar({
@@ -28,6 +33,7 @@ export const WriteBar = memo(function WriteBar({
   const settings = useStore((s) => s.settings)
   const mode = settings.editorMode
   const setMode = (m: typeof mode) => useStore.getState().setSettings({ editorMode: m })
+  const size = settings.editorSize
   return (
     <div className="toolbar write-bar">
       {!focus && (
@@ -76,6 +82,24 @@ export const WriteBar = memo(function WriteBar({
         >
           <Eye />
           <span className="hide-sm">Read</span>
+        </button>
+      </div>
+      <div className="text-size" role="group" aria-label={`Text size, ${size}px`}>
+        <button
+          className="icon-btn"
+          title="Smaller text"
+          disabled={size <= EDITOR_SIZE.min}
+          onClick={() => setSize(size - 1)}
+        >
+          <span className="text-size-a small-a">A</span>
+        </button>
+        <button
+          className="icon-btn"
+          title="Larger text"
+          disabled={size >= EDITOR_SIZE.max}
+          onClick={() => setSize(size + 1)}
+        >
+          <span className="text-size-a">A</span>
         </button>
       </div>
       <SprintButton />

@@ -11,10 +11,17 @@
 /* Hero */
 .dash-hero {
   display: grid;
-  grid-template-columns: auto 1fr 250px;
-  gap: 2rem;
-  align-items: center;
+  grid-template-columns: 196px 1fr;
+  gap: 2.4rem;
+  align-items: start;
   margin-bottom: 1.6rem;
+}
+/* The cover with today's progress under it. */
+.dash-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
 }
 .dash-cover {
   position: relative;
@@ -78,13 +85,16 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   text-align: center;
-  padding: 1.1rem 1.2rem 1.2rem;
-  align-self: stretch;
-  justify-content: center;
+  padding: 0.8rem 0.9rem 0.9rem;
 }
 .dash-today .card-title {
   align-self: flex-start;
+}
+.dash-today .ring {
+  width: 84px;
+  height: 84px;
 }
 .ring {
   width: 120px;
@@ -523,20 +533,6 @@
 }
 
 @media (max-width: 1080px) {
-  .dash-hero {
-    grid-template-columns: auto 1fr;
-  }
-  .dash-today {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 1.2rem;
-    text-align: left;
-  }
-  .dash-today .ring {
-    width: 88px;
-    height: 88px;
-  }
   .continue,
   .rhythm,
   .manuscript,
@@ -550,6 +546,14 @@
   .dash-hero {
     grid-template-columns: 1fr;
     justify-items: start;
+  }
+  /* Cover and today side by side above the title. */
+  .dash-side {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .dash-today {
+    width: auto;
   }
   .dash-cover .book3d {
     width: 110px !important;

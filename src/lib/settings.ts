@@ -5,6 +5,9 @@ import { readLocalJson } from './localJson'
 
 const SETTINGS_KEY = 'takuri:settings'
 
+/** The editor text sizes in pixels the writer can pick, in Settings and from the editor toolbar. */
+export const EDITOR_SIZE = { min: 14, max: 26 } as const
+
 /** The settings a new browser starts with. */
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'sepia',

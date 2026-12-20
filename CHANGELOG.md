@@ -6,6 +6,17 @@ All notable changes to Takuri are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-20
+
+### Changed
+
+- The story dashboard keeps the cover at the top, with a compact Today tracker under it, so a long premise no
+  longer pushes them down.
+
+### Added
+
+- Smaller and larger text buttons in the writing toolbar.
+
 ## [1.0.0] - 2026-12-20
 
 First public release.

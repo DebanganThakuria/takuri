@@ -41,20 +41,46 @@ export function Home() {
     <div className="page dash">
       <div className="page-inner">
         <header className="dash-hero" style={stagger(0)}>
-          <a className="dash-cover" href={routeHref('settings', 'story')} title="Change the cover">
-            <BookCover
-              seed={p.id}
-              title={p.title}
-              subtitle={p.subtitle}
-              author={p.author}
-              image={p.cover}
-              theme={p.coverTheme}
-              width={150}
-            />
-            <span className="dash-cover-hint">
-              <ImagePlus size={14} /> Cover
-            </span>
-          </a>
+          <div className="dash-side">
+            <a className="dash-cover" href={routeHref('settings', 'story')} title="Change the cover">
+              <BookCover
+                seed={p.id}
+                title={p.title}
+                subtitle={p.subtitle}
+                author={p.author}
+                image={p.cover}
+                theme={p.coverTheme}
+                width={150}
+              />
+              <span className="dash-cover-hint">
+                <ImagePlus size={14} /> Cover
+              </span>
+            </a>
+            <section className="dash-today panel" aria-label="Today">
+              <div className="card-title">
+                <Flame size={16} /> Today
+              </div>
+              <GoalRing value={todayWords} goal={p.dailyGoal} />
+              <div className="today-meta">
+                <div>
+                  <strong>{fmtNum(todayWords)}</strong> of{' '}
+                  <input
+                    className="goal-input"
+                    type="number"
+                    min={50}
+                    step={50}
+                    value={p.dailyGoal}
+                    aria-label="Daily word goal"
+                    onChange={(e) =>
+                      update((d) => void (d.dailyGoal = Math.max(50, Number(e.target.value) || 0)), 'goal')
+                    }
+                  />{' '}
+                  words
+                </div>
+                <div className="faint small">{streak ? `${plural(streak, 'day')} streak` : 'Start a streak today'}</div>
+              </div>
+            </section>
+          </div>
           <div className="dash-id">
             <div className="faint small">
               {greet}. {streak > 1 ? `${streak} days in a row.` : 'Every word counts.'}
@@ -107,30 +133,6 @@ export function Home() {
               </a>
             </div>
           </div>
-          <section className="dash-today panel" aria-label="Today">
-            <div className="card-title">
-              <Flame size={16} /> Today
-            </div>
-            <GoalRing value={todayWords} goal={p.dailyGoal} />
-            <div className="today-meta">
-              <div>
-                <strong>{fmtNum(todayWords)}</strong> of{' '}
-                <input
-                  className="goal-input"
-                  type="number"
-                  min={50}
-                  step={50}
-                  value={p.dailyGoal}
-                  aria-label="Daily word goal"
-                  onChange={(e) =>
-                    update((d) => void (d.dailyGoal = Math.max(50, Number(e.target.value) || 0)), 'goal')
-                  }
-                />{' '}
-                words
-              </div>
-              <div className="faint small">{streak ? `${plural(streak, 'day')} streak` : 'Start a streak today'}</div>
-            </div>
-          </section>
         </header>
 
         <div className="dash-grid">
