@@ -40,7 +40,7 @@ function contentSecurityPolicy(): Plugin {
 
 /** The policy for one page: only the app's own files and its exact inline scripts. */
 function policyFor(html: string) {
-  const hashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+  const hashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)]
     .map((m) => m[1])
     .filter((code) => code.trim())
     .map((code) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`)
