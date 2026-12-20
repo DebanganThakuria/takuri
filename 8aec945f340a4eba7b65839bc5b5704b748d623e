@@ -1,0 +1,4 @@
+docs/design/2026-12-20-assistant-design.md
+  8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-20T14:03:54.942Z 1,3,5,7-9,11-13,15,17-29,31,33-37,39,41-46,48,50-53,55-57,59-60,62-63,65,67,69-82,96,98-99,101-111,113,115,117,119-125,127,129,134,136,147,162,164,189,192,194-198,202,204,219-222,225,227,229-231
+---
+{"schema_version": "authorship/3.0.0", "base_commit_sha": "HEAD~1", "prompts": {"8601f770-5d97-4854-8028-2371fcf9c3b0:2026-12-20T14:03:54.942Z": {"agent_id": {"tool": "claude_code", "model": ""}, "human_author": "debangan.thakuria@razorpay.com", "accepted_lines": 141, "overriden_lines": 0}}}
