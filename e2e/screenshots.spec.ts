@@ -36,7 +36,8 @@ test.skip(!process.env.TAKURI_SCREENSHOTS, 'set TAKURI_SCREENSHOTS=1 to regenera
 for (const shot of SHOTS) {
   test(shot.file, async ({ app, page }) => {
     const ids = await app.openSample()
-    if (shot.theme) await page.evaluate((t) => window.__takuri!.useStore.getState().setSettings({ theme: t }), shot.theme)
+    if (shot.theme)
+      await page.evaluate((t) => window.__takuri!.useStore.getState().setSettings({ theme: t }), shot.theme)
     if (shot.shelf) await page.evaluate(() => window.__takuri!.useStore.getState().closeProject())
     await app.go(shot.hash(ids))
     await shot.prepare?.(page)
