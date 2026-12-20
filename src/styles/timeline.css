@@ -1,0 +1,340 @@
+.tl {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tl-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.tl-visual {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tl-scroll {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg);
+  background-image: var(--grain), var(--glow);
+  background-attachment: local;
+}
+.tl-canvas {
+  position: relative;
+  min-width: 100%;
+}
+.tl-eras,
+.tl-ticks {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.tl-era {
+  position: absolute;
+  top: 8px;
+  height: 22px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  border-left: 3px solid var(--c);
+  overflow: hidden;
+}
+.tl-era span {
+  position: sticky;
+  left: calc(180px + 6px);
+  display: inline-block;
+  padding: 0 0.55rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--c);
+  white-space: nowrap;
+}
+.tl-tick {
+  position: absolute;
+  top: 36px;
+  pointer-events: none;
+  border-left: 1px dashed var(--line);
+}
+.tl-tick span {
+  position: absolute;
+  top: 0;
+  left: 5px;
+  font-size: 0.72rem;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tl-lane {
+  position: absolute;
+  left: 180px;
+  right: 0;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 5%, transparent), transparent 60%);
+  cursor: copy;
+}
+.tl-lane.drop {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.tl-labels {
+  position: sticky;
+  left: 0;
+  width: 180px;
+  z-index: 4;
+  pointer-events: none;
+}
+.tl-labels::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 64px;
+  background: var(--bg);
+}
+.tl-lane-label {
+  pointer-events: auto;
+  left: 0;
+  width: 180px;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.4rem 0 1rem;
+  background: var(--bg-2);
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  font-weight: 650;
+  font-size: 0.88rem;
+}
+.lane-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  flex: none;
+}
+.tl-add-lane {
+  position: absolute;
+  left: 12px;
+  border: 1px dashed var(--line-2);
+  background: transparent;
+  color: var(--text-3);
+  border-radius: 9px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.tl-add-lane:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.tl-ev {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 40px;
+  padding: 0 0.7rem 0 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  max-width: 260px;
+  outline: none;
+}
+.tl-ev.dragging {
+  cursor: grabbing;
+  z-index: 5;
+  opacity: 0.9;
+}
+.tl-pin {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent);
+  flex: none;
+  margin-left: -7px;
+}
+.tl-span {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--span);
+  height: 26px;
+  transform: translateY(-50%);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  margin-left: -7px;
+  z-index: -1;
+}
+.tl-ev-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0.6rem;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow);
+  min-width: 0;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.tl-ev:hover .tl-ev-body,
+.tl-ev:focus-visible .tl-ev-body {
+  border-color: var(--c);
+}
+.tl-ev.sel .tl-ev-body {
+  border-color: var(--c);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--c) 28%, transparent),
+    var(--shadow);
+}
+.tl-ev-title {
+  font-size: 0.84rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-ev-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.tl-faces {
+  display: inline-flex;
+  margin-left: 0.2rem;
+}
+.tl-faces .avatar {
+  margin-left: -4px;
+  box-shadow: 0 0 0 1.5px var(--surface);
+  font-size: 7px !important;
+}
+.tl-zoom {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 6;
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+}
+.tl-hint {
+  position: absolute;
+  left: calc(180px + 1rem);
+  bottom: 1.3rem;
+  pointer-events: none;
+}
+.tl-panel {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(360px, calc(100% - 2rem));
+  overflow: auto;
+  padding: 1rem 1.1rem;
+  z-index: 10;
+  animation: pop 0.18s var(--ease);
+}
+.tl-body.has-panel .tl-zoom {
+  right: calc(min(360px, 100% - 2rem) + 2rem);
+}
+.tl-panel-title {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  field-sizing: content;
+  line-height: 1.25;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 580;
+  margin-bottom: 0.8rem !important;
+}
+.person-chip {
+  height: 1.7rem;
+  padding: 0 0.3rem 0 0.25rem;
+  gap: 0.35rem;
+}
+.person-chip button {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+}
+.tl-list {
+  flex: 1;
+  overflow: auto;
+  padding: 1.5rem max(1rem, calc((100% - 760px) / 2)) 4rem;
+}
+.tl-list-era {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  margin: 1.4rem 0 0.5rem;
+}
+.tl-list-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.7rem 0.7rem;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.tl-list-row:hover,
+.tl-list-row.sel {
+  background: var(--surface);
+}
+.tl-list-time {
+  width: 6.5rem;
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.1rem;
+}
+.tl-list-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 0.35rem;
+  background: var(--c);
+  flex: none;
+}
+@media (max-width: 760px) {
+  .tl-list-time {
+    width: 4.5rem;
+  }
+  .tl-list-row .chip {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  /* The edit panel fills the width on phones; zoom comes back when it closes. */
+  .tl-body.has-panel .tl-zoom {
+    display: none;
+  }
+}

@@ -1,0 +1,98 @@
+/* ---------- Storage: first run, reconnect, unsupported, save status ---------- */
+.gate {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 2rem 1.25rem;
+  background-image: var(--grain), var(--glow);
+}
+.gate-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+  max-width: 34rem;
+  padding: 2.2rem 2.4rem;
+}
+.gate-card h1 {
+  font-size: clamp(1.7rem, 3.4vw, 2.3rem);
+  line-height: 1.1;
+}
+.gate-card p {
+  color: var(--text-2);
+  line-height: 1.6;
+}
+.gate-note {
+  font-size: 0.9rem;
+}
+
+.folder-step {
+  margin-top: 1.6rem;
+  padding: 1.3rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+.folder-step h2 {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+.folder-step p {
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+.library-folder {
+  margin-top: 1rem;
+}
+
+.save-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 62px;
+  margin-top: 0.35rem;
+  font-size: 0.62rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-3);
+}
+.save-state .save-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  opacity: 0.8;
+  transition: background 0.3s;
+}
+.save-state.busy .save-dot {
+  background: var(--accent);
+}
+.save-state.late {
+  color: var(--danger-ink);
+}
+.save-state.late .save-dot {
+  background: var(--danger);
+  opacity: 1;
+}
+
+.save-problem {
+  position: fixed;
+  z-index: 60;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: min(40rem, calc(100vw - 2rem));
+  padding: 0.7rem 0.8rem 0.7rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
