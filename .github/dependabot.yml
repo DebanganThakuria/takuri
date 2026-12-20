@@ -17,3 +17,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # One pull request, so paired actions such as CodeQL's init and analyze move together.
+      actions:
+        patterns: ['*']
