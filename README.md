@@ -15,8 +15,16 @@ Takuri runs in Chrome, Edge, Brave, Arc, Opera or Vivaldi, which can save to a
 folder on your disk. (Firefox and Safari cannot, so Takuri explains that and
 stops rather than risk your work.)
 
-**Without installing anything:** build the single file once, then double-click
-it.
+**With Homebrew** (macOS or Linux):
+
+```bash
+brew install debanganthakuria/takuri/takuri
+takuri                   # opens Takuri in your Chromium browser
+```
+
+**Without installing anything:** download `Takuri.html` from the
+[latest release](https://github.com/DebanganThakuria/takuri/releases/latest)
+and double-click it. Or build it yourself:
 
 ```bash
 npm ci
