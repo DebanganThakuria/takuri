@@ -49,7 +49,7 @@ async function run(name: string, input: unknown, signal?: AbortSignal): Promise<
     return { ok: true, data: await HANDLERS[name](args as never, project, signal) }
   } catch (err) {
     if (err instanceof ToolError) return refused(err.message)
-    console.warn(`The assistant tool ${name} failed`, err)
+    console.warn('An assistant tool failed:', tool.name, err)
     return refused(`Takuri could not do that: ${err instanceof Error ? err.message : String(err)}`)
   }
 }
