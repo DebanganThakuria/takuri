@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test'
+import type { Project } from '../src/lib/types'
 import { collect } from './crawl'
-import { settle, type SampleIds } from './fixtures'
+import { expect, settle, type App, type SampleIds } from './fixtures'
+import { validateProject } from './validate'
 
 /** A small seeded random source (mulberry32), so a run replays exactly from its seed. */
 export class Rng {
@@ -80,8 +82,8 @@ const KEYS = [
   'Shift+?',
 ]
 const THEMES = ['sepia', 'sepia-night', 'salt', 'wine', 'rosewater', 'hearth', 'dusk', 'meadow']
-/** Controls that would end the story under test; clicking them proves nothing. */
-const LEAVES_STORY = /^Delete\b|^Change library folder/
+/** Controls that would end the story or the connection under test; clicking them proves nothing. */
+const LEAVES_STORY = /^Delete\b|^Change library folder|^Disconnect$|^Forget/
 
 /** A random point inside a random visible surface, or null when none is showing. */
 async function surfacePoint({ page, rng }: Ctx) {
@@ -239,4 +241,59 @@ export async function act(ctx: Ctx) {
     return what
   }
   return 'nothing to do'
+}
+
+/**
+ * The story as JSON for comparing memory with disk. Two things are left out: `updatedAt`, because the
+ * file format keeps the time of the last save, a few milliseconds off memory; and blank fact rows
+ * (an "Add fact" row nobody filled in), which are not written. So are a history's or progression's links to
+ * a record since deleted: they are kept while the story is open, and the files hold links by name. Chapter
+ * numbers are compared as places in their volume, because a deletion leaves a gap that reading closes.
+ */
+function normalise(p: Project) {
+  const ids = new Set([...p.entities, ...p.chapters].map((x) => x.id))
+  const chapters = p.chapters.map((c) => ({
+    ...c,
+    order: p.chapters.filter((x) => x.volumeId === c.volumeId && x.order < c.order).length,
+  }))
+  return JSON.parse(
+    JSON.stringify({ ...p, chapters }, (key, value) => {
+      if (key === 'updatedAt') return undefined
+      if (key === 'fields') return (value as { key: string; value: string }[]).filter((f) => f.key || f.value)
+      if (['chapterId', 'placeId', 'holderId'].includes(key) && value && !ids.has(value as string)) return undefined
+      return value
+    }),
+  )
+}
+
+/** At the end of a run the story is well formed, reaches disk, and reads back from disk and after a reload as it is in memory. */
+export async function expectStoryHolds(app: App, seed: number) {
+  const { page } = app
+  // The writer may have closed the story along the way; reopen it from the shelf.
+  await page.evaluate(async () => {
+    const st = window.__takuri!.useStore.getState()
+    if (!st.project) await st.openProject(st.projects[0].id)
+  })
+  await page.evaluate(() => window.__takuri!.useStore.getState().flush())
+  await app.saved()
+  const before = await app.project()
+  expect(validateProject(before), `seed ${seed}: story is not well formed`).toEqual([])
+
+  // Read the folder with no help from the browser cache: it must give back the story in memory.
+  const fromDisk = await page.evaluate(async (id) => {
+    const syncPath = '/src/lib/storage/sync.ts'
+    const { StoryFolder } = (await import(/* @vite-ignore */ syncPath)) as typeof import('../src/lib/storage/sync')
+    const { library } = window.__takuri!
+    const dir = await library.root!.getDirectoryHandle(library.folders.get(id)!)
+    return { ...(await new StoryFolder(dir).read()).project, id }
+  }, before.id)
+  expect(validateProject(fromDisk), `seed ${seed}: story read from disk is not well formed`).toEqual([])
+  expect(normalise(fromDisk), `seed ${seed}: disk differs from memory`).toEqual(normalise(before))
+
+  // And a reload brings the same story back.
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => !!window.__takuri!.useStore.getState().project)).toBe(true)
+  const reloaded = await app.project()
+  expect(validateProject(reloaded), `seed ${seed}: reloaded story is not well formed`).toEqual([])
+  expect(normalise(reloaded), `seed ${seed}: reload differs from memory`).toEqual(normalise(before))
 }

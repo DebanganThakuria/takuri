@@ -1,6 +1,17 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, settle, test } from './fixtures'
+import { expect, settle, test, type SampleIds } from './fixtures'
+import {
+  assistantPanel,
+  compareRewrite,
+  historyTab,
+  pairedAssistant,
+  reviewTab,
+  SUGGESTED,
+  suggestionCard,
+  suggestSample,
+  trackSample,
+} from './screens'
 
 // Automated accessibility checks with axe-core on every main screen, in a
 // light and a dark theme. Serious and critical problems fail the test.
@@ -22,6 +33,7 @@ const SCREENS = [
   '#/settings/appearance',
   '#/settings/writing',
   '#/settings/data',
+  '#/settings/assistant',
 ]
 
 for (const theme of ['sepia', 'sepia-night', 'salt', 'wine', 'rosewater', 'hearth', 'dusk', 'meadow'] as const) {
@@ -45,6 +57,43 @@ for (const theme of ['sepia', 'sepia-night', 'salt', 'wine', 'rosewater', 'heart
               .join(' | ')}`,
         )
       expect(serious).toEqual([])
+    })
+  }
+}
+
+/** Screens that need a state set up first. */
+const PREPARED = [
+  { name: 'the assistant panel', hash: () => '#/', prepare: assistantPanel },
+  { name: 'assistant settings, paired', hash: () => '#/settings/assistant', prepare: pairedAssistant },
+  { name: 'where is everyone', hash: () => '#/codex/where', prepare: trackSample },
+  {
+    name: 'holders of an item',
+    hash: (i: SampleIds) => `#/codex/item/${i.item}`,
+    prepare: historyTab('Holders'),
+  },
+  { name: 'a chapter with suggestions', hash: (i: SampleIds) => `#/write/${i.chapter}`, prepare: suggestSample },
+  { name: 'the Review tab', hash: (i: SampleIds) => `#/write/${i.chapter}`, prepare: reviewTab },
+  {
+    name: 'a suggestion card',
+    hash: (i: SampleIds) => `#/write/${i.chapter}`,
+    prepare: suggestionCard(SUGGESTED.note.id),
+  },
+  { name: 'a rewrite compared', hash: (i: SampleIds) => `#/write/${i.chapter}`, prepare: compareRewrite },
+]
+
+for (const theme of ['sepia', 'sepia-night', 'salt', 'wine', 'rosewater', 'hearth', 'dusk', 'meadow'] as const) {
+  for (const { name, hash, prepare } of PREPARED) {
+    test(`${theme} ${name}`, async ({ app, page }) => {
+      const ids = await app.openSample()
+      await page.evaluate(
+        (t) => window.__takuri!.useStore.getState().setSettings({ theme: t, reduceMotion: true }),
+        theme,
+      )
+      await app.go(hash(ids))
+      await prepare(page)
+      await settle(page)
+      const { violations } = await axe(page).analyze()
+      expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
     })
   }
 }

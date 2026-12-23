@@ -50,7 +50,7 @@ function snapshotPath(chapterId: string, s: Snapshot) {
 }
 
 /** The kind of record a path holds, judged by folder alone. */
-type RecordKind = 'chapter' | 'entity' | 'board' | 'arc' | 'map' | 'world' | 'snapshot'
+type RecordKind = 'chapter' | 'entity' | 'board' | 'arc' | 'map' | 'world' | 'snapshot' | 'suggestions'
 
 /** Which kind of record file `path` is, or null for single files, assets and anything else. */
 export function recordKind(path: string): RecordKind | null {
@@ -63,8 +63,12 @@ export function recordKind(path: string): RecordKind | null {
   if (parts[0] === 'maps' && parts.length === 2) return 'map'
   if (parts[0] === 'world' && parts.length === 2) return 'world'
   if (parts[0] === 'snapshots' && parts.length === 3) return 'snapshot'
+  if (parts[0] === 'suggestions' && parts.length === 2) return 'suggestions'
   return null
 }
+
+/** The key of a chapter's suggestions file among the record paths, apart from the chapter's own. */
+export const suggestionsKey = (chapterId: string) => `suggestions:${chapterId}`
 
 /** The path of every record file (by record id), with name collisions resolved. Paths in `reserved` are never given out. */
 export function recordPaths(p: Project, reserved: ReadonlySet<string> = new Set()): Map<string, string> {
@@ -84,5 +88,6 @@ export function recordPaths(p: Project, reserved: ReadonlySet<string> = new Set(
   for (const m of p.maps) put(m.id, `maps/${slugify(m.name)}.md`)
   for (const s of p.powerSystems) put(s.id, `world/${slugify(s.name)}.md`)
   for (const c of p.chapters) for (const s of c.snapshots ?? []) put(s.id, snapshotPath(c.id, s))
+  for (const c of p.chapters) if (c.suggestions.length) put(suggestionsKey(c.id), `suggestions/${c.id}.md`)
   return out
 }

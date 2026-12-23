@@ -16,6 +16,11 @@ export function applyRead(d: Draft<Project>, { project: merged, touched }: ReadR
     if (i >= 0) d.chapters[i] = c
     else d.chapters.push(c)
   }
+  // Only the suggestions: the chapter itself may have been typed in since it was read.
+  for (const id of touched.suggestions) {
+    const c = d.chapters.find((x) => x.id === id)
+    if (c) c.suggestions = merged.chapters.find((x) => x.id === id)!.suggestions
+  }
   for (const id of touched.entities) {
     const e = merged.entities.find((x) => x.id === id)
     if (!e) continue

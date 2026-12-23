@@ -27,7 +27,7 @@ export function LibraryFolder() {
       </h2>
       <p className="muted small set-intro">
         Every story is saved as Markdown files in its own folder inside your Takuri folder. Takuri saves when you pause
-        and picks up changes made by other programs, such as another editor, git, a cloud drive or an AI agent.
+        and picks up changes made by other programs, such as another editor, git or a cloud drive.
       </p>
       <div className="folder-box">
         <FolderOpen />

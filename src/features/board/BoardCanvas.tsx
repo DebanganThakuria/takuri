@@ -17,7 +17,7 @@ import { Spot } from '../../components/Spot'
 import { readLocalJson } from '../../lib/localJson'
 import { useStore } from '../../lib/store'
 import { go } from '../../lib/router'
-import { undoToast } from '../../lib/actions'
+import { removeBoardCards, undoToast } from '../../lib/actions'
 import type { Board, BoardCard, Thread } from '../../lib/types'
 import { SWATCHES, uid } from '../../lib/util'
 import { useMenu, confirmAction } from '../../components/ui'
@@ -120,11 +120,7 @@ export function BoardCanvas({ board }: { board: Board }) {
       ))
     )
       return
-    const set = new Set(ids)
-    patchBoard((b) => {
-      b.cards = b.cards.filter((c) => !set.has(c.id))
-      b.threads = b.threads.filter((t) => !set.has(t.from) && !set.has(t.to))
-    })
+    patchBoard((b) => removeBoardCards(b, ids))
     undoToast(ids.length === 1 ? 'Removed card from board' : `Removed ${ids.length} cards`)
   }
 
@@ -181,8 +177,8 @@ export function BoardCanvas({ board }: { board: Board }) {
             const edgeIds = new Set(es.map((e) => e.id))
             if (!cardIds.size && !edgeIds.size) return
             patchBoard((b) => {
-              b.cards = b.cards.filter((c) => !cardIds.has(c.id))
-              b.threads = b.threads.filter((t) => !edgeIds.has(t.id) && !cardIds.has(t.from) && !cardIds.has(t.to))
+              b.threads = b.threads.filter((t) => !edgeIds.has(t.id))
+              removeBoardCards(b, [...cardIds])
             })
             if (cardIds.size)
               undoToast(cardIds.size === 1 ? 'Removed card from board' : `Removed ${cardIds.size} cards`)

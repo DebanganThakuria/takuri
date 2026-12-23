@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Plus } from 'lucide-react'
 import { Spot } from '../../components/Spot'
 import { useStore } from '../../lib/store'
@@ -14,11 +14,14 @@ import {
 } from '../../lib/actions'
 import { fmtNum } from '../../lib/util'
 import { wordsOf } from '../../lib/cache'
-import { Editor } from '../../components/editor/Editor'
+import { Editor, type EditorHandle } from '../../components/editor/Editor'
 import { PROSE_FONTS } from '../../components/editor/fonts'
 import { ChapterTree } from './ChapterTree'
+import { CompareRewrite } from './CompareRewrite'
 import { Inspector } from './Inspector'
 import { Preview } from './Preview'
+import { SuggestionCard } from './SuggestionCard'
+import { useReview } from './useReview'
 import { WriteBar } from './WriteBar'
 import '../../styles/write.css'
 
@@ -31,7 +34,10 @@ export function Write({ chapterId }: { chapterId?: string }) {
   const ch = p.chapters.find((c) => c.id === chapterId)
   const [treeOpen, setTreeOpen] = useState(() => window.innerWidth > 900)
   const [inspOpen, setInspOpen] = useState(() => window.innerWidth > 1200)
-  const closeInspector = useCallback(() => setInspOpen(false), [])
+  const closeInspector = useCallback(() => setInspOpen(false), [setInspOpen])
+  const editor = useRef<EditorHandle>(null)
+  const review = useReview(ch?.id, editor)
+  const comparing = ch?.suggestions.find((s) => s.id === review.comparing)
 
   // Pick a chapter when none is chosen: the last one written in, or the first.
   useEffect(() => {
@@ -111,6 +117,8 @@ export function Write({ chapterId }: { chapterId?: string }) {
             {mode !== 'preview' && (
               <div className="pane editor-pane">
                 <Editor
+                  ref={editor}
+                  review={{ suggestions: ch.suggestions, onStep: review.step, onOpen: review.open }}
                   docKey={ch.id}
                   value={ch.body}
                   heading={{ kicker: `Chapter ${chapterNumber(p, ch.id)}`, title: ch.title }}
@@ -157,7 +165,11 @@ export function Write({ chapterId }: { chapterId?: string }) {
           </div>
         )}
       </section>
-      {ch && !focus && <Inspector ch={ch} onClose={closeInspector} />}
+      {ch && !focus && <Inspector ch={ch} review={review} editor={editor} onClose={closeInspector} />}
+      {ch && review.card && (
+        <SuggestionCard key={review.card.id} chapter={ch} card={review.card} review={review} editor={editor} />
+      )}
+      {comparing && <CompareRewrite key={comparing.id} suggestion={comparing} review={review} />}
       {!focus && (treeOpen || inspOpen) && (
         <div
           className="write-scrim"

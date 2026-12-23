@@ -57,7 +57,7 @@ describe('painting', () => {
     for (const h of hexes) paintCells(currentMap().id, [h], 'tundra-grass', 'stroke1')
     expect(Object.keys(currentMap().cells).length).toBe(Object.keys((before.maps[0] as TileMap).cells).length + 10)
     useStore.getState().undo()
-    expect(currentProject()).toBe(before)
+    expect(currentProject()).toEqual(before)
   })
 
   it('ignores an unknown tile id or map id', () => {

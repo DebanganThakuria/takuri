@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react'
-import { Dice5, LayoutGrid, ListTree, Plus, Search } from 'lucide-react'
+import { Dice5, LayoutGrid, ListTree, MapPin, Plus, Search } from 'lucide-react'
 import { Spot } from '../../components/Spot'
 import { useStore } from '../../lib/store'
 import { go, routeHref } from '../../lib/router'
@@ -51,6 +51,9 @@ export function EntityList({ kind }: { kind: EntityKind }) {
             </p>
           </div>
           <div className="row page-actions">
+            <a className="btn btn-ghost" href={routeHref('codex', 'where')}>
+              <MapPin /> Where is everyone
+            </a>
             <button className="btn btn-ghost" onClick={() => setNames(true)}>
               <Dice5 /> Name ideas
             </button>

@@ -1,4 +1,4 @@
-import { memo, useMemo, useState, type CSSProperties } from 'react'
+import { memo, useMemo, useState, type CSSProperties, type RefObject } from 'react'
 import { Bot, Copy, PanelRight } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { patchChapter } from '../../lib/actions'
@@ -11,7 +11,12 @@ import { stripNotes } from '../../lib/files'
 import { STATUS_META } from '../../lib/model'
 import { CastCount, CastList } from './CastList'
 import { Peek } from './Peek'
+import { ReviewCount, ReviewTab } from './ReviewTab'
 import { Snapshots } from './Snapshots'
+import { SuggestionItem } from './SuggestionItem'
+import type { Reviewing } from './useReview'
+import type { EditorHandle } from '../../components/editor/Editor'
+import { place } from '../../lib/suggestions'
 
 /** Everything the details panel shows except the text itself. */
 function sameMeta(a: Chapter, b: Chapter) {
@@ -23,18 +28,33 @@ function sameMeta(a: Chapter, b: Chapter) {
     a.povId === b.povId &&
     a.wordGoal === b.wordGoal &&
     a.releaseDate === b.releaseDate &&
-    a.snapshots === b.snapshots
+    a.snapshots === b.snapshots &&
+    a.suggestions === b.suggestions
   )
 }
 
 /** The chapter's current text, read at the moment it is needed. */
 const bodyOf = (id: string) => useStore.getState().project?.chapters.find((c) => c.id === id)?.body ?? ''
 
+interface InspectorProps {
+  ch: Chapter
+  review: Reviewing
+  editor: RefObject<EditorHandle | null>
+  onClose: () => void
+}
+
+/** The title or synopsis suggestions of a chapter, beside the fields they are about. */
+function DetailSuggestions({ ch, review }: { ch: Chapter; review: Reviewing }) {
+  return ch.suggestions
+    .filter((s) => s.kind === 'title' || s.kind === 'synopsis')
+    .map((s) => <SuggestionItem key={s.id} placed={place(ch, s)} review={review} />)
+}
+
 /** Re-renders only when the chapter's details change, not on every keystroke. */
 export const Inspector = memo(
-  function Inspector({ ch, onClose }: { ch: Chapter; onClose: () => void }) {
+  function Inspector({ ch, review, editor, onClose }: InspectorProps) {
     const entities = useStore((s) => s.project!.entities)
-    const [tab, setTab] = useState<'details' | 'cast' | 'history'>('details')
+    const [tab, setTab] = useState<'details' | 'cast' | 'history' | 'review'>('details')
     const [peek, setPeek] = useState<string | null>(null)
     const chars = useMemo(() => entities.filter((e) => e.kind === 'character'), [entities])
 
@@ -43,6 +63,13 @@ export const Inspector = memo(
       useStore
         .getState()
         .toast(ok ? 'Copied chapter context for an AI assistant' : 'Copy failed', { tone: ok ? 'success' : 'warn' })
+    }
+
+    const show = (id: string) => {
+      // On a narrow screen the panel covers the text it is about to point at.
+      if (window.innerWidth <= 900) onClose()
+      review.show(id)
+      editor.current?.focus()
     }
 
     return (
@@ -57,6 +84,9 @@ export const Inspector = memo(
             </button>
             <button className={tab === 'history' ? 'on' : ''} onClick={() => setTab('history')}>
               Snapshots
+            </button>
+            <button className={tab === 'review' ? 'on' : ''} onClick={() => setTab('review')}>
+              Review <ReviewCount id={ch.id} />
             </button>
           </div>
           <span className="spacer" />
@@ -82,6 +112,7 @@ export const Inspector = memo(
                   ))}
                 </div>
               </div>
+              <DetailSuggestions ch={ch} review={review} />
               <div className="field">
                 <label className="label" htmlFor="syn">
                   Synopsis
@@ -173,10 +204,11 @@ export const Inspector = memo(
           )}
           {tab === 'cast' && <CastList id={ch.id} onPeek={setPeek} />}
           {tab === 'history' && <Snapshots ch={ch} />}
+          {tab === 'review' && <ReviewTab id={ch.id} review={review} onShow={show} />}
         </div>
         {peek && <Peek id={peek} onClose={() => setPeek(null)} />}
       </aside>
     )
   },
-  (a, b) => a.onClose === b.onClose && sameMeta(a.ch, b.ch),
+  (a, b) => a.onClose === b.onClose && a.review === b.review && sameMeta(a.ch, b.ch),
 )

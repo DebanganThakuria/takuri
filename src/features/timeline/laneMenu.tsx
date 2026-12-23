@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, Pencil, Trash } from 'lucide-react'
 import { useStore } from '../../lib/store'
-import { undoToast } from '../../lib/actions'
+import { removeLane, undoToast } from '../../lib/actions'
 import type { Lane, Project } from '../../lib/types'
 import { SWATCHES } from '../../lib/util'
 import { confirmAction, type MenuItem } from '../../components/ui'
@@ -71,10 +71,7 @@ export function laneMenuItems(
           }))
         )
           return
-        update((d) => {
-          d.lanes = d.lanes.filter((l) => l.id !== lane.id)
-          d.events = d.events.filter((e) => e.laneId !== lane.id)
-        })
+        update((d) => removeLane(d, lane.id))
         undoToast(`Deleted ${lane.name}`)
       },
     },

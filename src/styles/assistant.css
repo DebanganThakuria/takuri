@@ -1,0 +1,136 @@
+/* ---------- The assistant: rail sign, panel and settings ---------- */
+.assistant-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.assistant-dot[data-status='off'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+.assistant-dot[data-status='connected'] {
+  background: var(--ok);
+}
+.assistant-dot[data-status='working'] {
+  background: var(--accent);
+  animation: assistant-pulse 1.2s ease-in-out infinite;
+}
+.assistant-dot[data-status='replaced'],
+.assistant-dot[data-status='wrong-code'],
+.assistant-dot[data-status='version-mismatch'] {
+  background: var(--danger);
+}
+@keyframes assistant-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+[data-reduce-motion='true'] .assistant-dot {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-dot {
+    animation: none;
+  }
+}
+.assistant-rail .assistant-dot {
+  position: absolute;
+  top: 7px;
+  right: 14px;
+  outline: 2px solid var(--bg-2);
+}
+
+.assistant-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.activity-title {
+  margin-top: 1.2rem;
+}
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.activity li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.activity-summary {
+  overflow-wrap: anywhere;
+}
+.activity .reverted .activity-summary {
+  text-decoration: line-through;
+  color: var(--text-3);
+}
+.activity .btn[aria-disabled='true'] {
+  background: transparent;
+  color: var(--text-3);
+  cursor: default;
+}
+
+.privacy-note {
+  margin-top: 0.9rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: var(--accent-soft);
+  line-height: 1.6;
+}
+.pair-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.pair-row .input {
+  flex: 1;
+  min-width: 14rem;
+  font-family: var(--font-mono);
+}
+.pair-error {
+  margin-top: 0.5rem;
+  color: var(--danger);
+}
+.client-setup {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.client-setup h3 {
+  font-size: 0.95rem;
+}
+.client-setup pre {
+  margin: 0.5rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .rail-foot .assistant-rail {
+    width: 50px;
+  }
+  .assistant-rail .assistant-dot {
+    right: 10px;
+  }
+  /* The rail has no room for both words: the save indicator keeps its dot, and says when saving fails. */
+  .rail-foot:has(.assistant-rail) .save-state:not(.late) {
+    width: 20px;
+  }
+  .rail-foot:has(.assistant-rail) .save-state:not(.late) .save-label {
+    display: none;
+  }
+}

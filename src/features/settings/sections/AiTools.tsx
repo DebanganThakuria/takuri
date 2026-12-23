@@ -3,6 +3,7 @@ import { useStore } from '../../../lib/store'
 import { download, slugify } from '../../../lib/util'
 import { AGENTS_MD, storyBible } from '../../../lib/files'
 import { copyText } from '../../../lib/ai'
+import { routeHref } from '../../../lib/router'
 
 /** Ways to hand the story to an AI assistant: the story bible and the format guide. */
 export function AiTools() {
@@ -14,9 +15,11 @@ export function AiTools() {
         <Bot size={18} /> Working with AI
       </h2>
       <p className="muted small set-intro">
-        Every story is Markdown with a little YAML. An AI agent can work in the story’s folder directly (start it with{' '}
-        <code>AGENTS.md</code>); Takuri picks up its edits within a few seconds, and you can undo them. You can also
-        paste a bundle. Chapter and codex pages have a “Copy for AI” button.
+        To let an AI app work on this story,{' '}
+        <a href={routeHref('settings', 'assistant')}>connect it as your assistant</a>. It then works through Takuri, so
+        don’t also let it edit the files in your story folder: Takuri may hold text that is not saved there yet, and a
+        half-written file can lose work. For a chat that cannot connect, paste a bundle: chapter and codex pages have a
+        button that copies one.
       </p>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button

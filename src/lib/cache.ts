@@ -36,7 +36,14 @@ interface Matcher {
 }
 const matchers = new WeakMap<readonly Entity[], Matcher>()
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** Text made safe to put in a regular expression. */
+export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Finds any of the names as whole words, longest first, in any case; null when there are none. */
+export function namesPattern(names: readonly string[]): RegExp | null {
+  const parts = names.toSorted((a, b) => b.length - a.length).map(escapeRe)
+  return parts.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${parts.join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null
+}
 
 /** One regular expression that finds any entity name or alias in a single pass. */
 function entityMatcher(entities: readonly Entity[]): Matcher {
@@ -49,8 +56,7 @@ function entityMatcher(entities: readonly Entity[]): Matcher {
       if (k.length > 2 && !byName.has(k)) byName.set(k, e)
     }
   }
-  const names = [...byName.keys()].toSorted((a, b) => b.length - a.length).map(escapeRe)
-  const re = names.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null
+  const re = namesPattern([...byName.keys()])
   m = { re, byName }
   matchers.set(entities, m)
   return m

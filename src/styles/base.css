@@ -376,6 +376,10 @@ p {
 .btn:hover {
   background: var(--surface-3);
 }
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
 .btn:active {
   transform: translateY(1px);
 }

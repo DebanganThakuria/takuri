@@ -2,7 +2,7 @@
 # Everything here is a thin wrapper over the npm scripts in package.json.
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev build release preview check lint fix format typecheck test coverage e2e e2e-ui monkey perf screenshots clean
+.PHONY: help install dev build release mcp preview check lint fix format typecheck test coverage e2e e2e-ui monkey perf screenshots clean
 
 help: ## Show this list
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -16,8 +16,13 @@ dev: ## Run the app at http://localhost:5173 with hot reload
 build: ## Build the static site into dist/
 	npm run build
 
-release: ## Build one self-contained release/Takuri.html
+release: ## Build the release files, Takuri.html and takuri-mcp.mjs, and print their checksums
 	npm run build:single
+	npm run build:mcp
+	cd release && shasum -a 256 Takuri.html takuri-mcp.mjs
+
+mcp: ## Build takuri-mcp, the assistant bridge, into release/takuri-mcp.mjs
+	npm run build:mcp
 
 preview: build ## Serve the production build locally
 	npm run preview

@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import { produce, type Draft } from 'immer'
 import type { Project, Settings } from './types'
-import { debounce, now } from './util'
+import { adoptStrays } from './model'
+import { changesNothing, compose, diff, reapply, revert, type Change, type Conflict } from './changes'
+import { debounce, now, uid } from './util'
 import { metaOf, type ProjectMeta } from './meta'
 import { loadSettings, storeSettings } from './settings'
 import { migrate, migrateSkein } from './migrate'
@@ -30,6 +32,25 @@ interface Toast {
   text: string
   tone?: 'info' | 'success' | 'warn'
   action?: { label: string; run: () => void }
+  /** A new toast takes the place of any other of its group. */
+  group?: 'assistant'
+}
+
+/** One change the assistant made to the open story, which can be taken back. */
+export interface AssistantEntry {
+  id: string
+  at: number
+  /** What it did, in a few words ("Added Ilsa Venn"). */
+  summary: string
+  change: Change
+  reverted: boolean
+}
+
+/** The outcome of reverting an assistant change. */
+interface Reverted {
+  ok: boolean
+  /** What stands in the way; when `ok`, what a forced revert still had to leave in place. */
+  conflicts: Conflict[]
 }
 
 interface State {
@@ -46,8 +67,11 @@ interface State {
   saveProblem: SaveProblem | null
   /** When the open story first had changes not yet on disk. */
   unsavedSince: number | null
-  past: Project[]
-  future: Project[]
+  /** The writer's undo and redo steps. */
+  past: Change[]
+  future: Change[]
+  /** The assistant's changes to the open story, newest first. */
+  activity: AssistantEntry[]
   lastTag: string | null
   lastTagAt: number
   toasts: Toast[]
@@ -60,6 +84,10 @@ interface Actions {
   update: (fn: (d: Draft<Project>) => void, tag?: string, opts?: { history?: boolean; untimed?: boolean }) => void
   undo: () => void
   redo: () => void
+  /** Changes the story for the assistant, outside the writer's undo history. Null when `fn` changed nothing. */
+  applyAssistant: (fn: (d: Draft<Project>) => void, summary: string) => AssistantEntry | null
+  /** Takes one assistant change back. With conflicts nothing changes unless `force` is set. */
+  revertAssistant: (id: string, opts?: { force?: boolean }) => Reverted
   openProject: (id: string) => Promise<void>
   closeProject: () => void
   addProject: (p: Project) => Promise<void>
@@ -81,8 +109,44 @@ export function onBeforeFlush(f: () => void) {
   beforeFlush = f
 }
 const HISTORY_LIMIT = 80
+const ACTIVITY_LIMIT = 200
 
-/** The app's store: the open story, settings, undo history, save state and toasts. */
+/** The story marked as changed now. */
+const touched = (p: Project) =>
+  produce(p, (d) => {
+    d.updatedAt = now()
+  })
+
+/**
+ * The first of `steps` (next one first) that still changes the story when applied, with the story it gives and
+ * the steps after it. Steps overtaken by later changes are passed over, so undo and redo never seem stuck.
+ */
+function nextStep(project: Project, steps: Change[], apply: typeof reapply) {
+  for (const [i, step] of steps.entries()) {
+    const value = adoptStrays(apply(project, step).value)
+    if (!changesNothing(diff(project, value))) return { step, value, rest: steps.slice(i + 1) }
+  }
+  return null
+}
+
+/** Reverts an assistant change whatever was done since, saying so when something still had to stay. */
+export function revertAnyway(id: string) {
+  const st = useStore.getState()
+  if (st.revertAssistant(id, { force: true }).conflicts.length)
+    st.toast('Reverted, but what you wrote or built on it is kept.')
+}
+
+/** Reverts an assistant change from its toast, asking before it overwrites anything done since. */
+function revertFromToast(id: string) {
+  const st = useStore.getState()
+  if (st.revertAssistant(id).conflicts.length)
+    st.toast('You have changed some of that since.', {
+      tone: 'warn',
+      action: { label: 'Revert anyway', run: () => revertAnyway(id) },
+    })
+}
+
+/** The app's store: the open story, settings, undo history, assistant changes, save state and toasts. */
 export const useStore = create<State & Actions>((set, get) => ({
   ready: false,
   storage: 'checking',
@@ -95,6 +159,7 @@ export const useStore = create<State & Actions>((set, get) => ({
   unsavedSince: null,
   past: [],
   future: [],
+  activity: [],
   lastTag: null,
   lastTagAt: 0,
   toasts: [],
@@ -114,19 +179,21 @@ export const useStore = create<State & Actions>((set, get) => ({
     if (!project) return
     const changed = produce(project, fn)
     if (changed === project) return
-    const next = produce(changed, (d) => {
-      d.updatedAt = now()
-    })
+    const next = touched(changed)
+    const last = past.at(-1)
     if (opts?.history === false) {
-      set({ project: next, saveState: 'dirty' })
+      // Part of the step before it, so undoing that step takes this back too.
+      const merged = last && compose(last, project, next)
+      set({ project: next, past: merged ? [...past.slice(0, -1), merged] : past, saveState: 'dirty' })
       saveSoon()
       return
     }
     // Coalesce rapid edits with the same tag (typing) into a single undo step; `untimed` has no time limit (a paint stroke).
     const coalesce = tag && tag === lastTag && (opts?.untimed || now() - lastTagAt < 1500)
+    const merged = coalesce && last ? compose(last, project, next) : undefined
     set({
       project: next,
-      past: coalesce ? past : [...past.slice(-HISTORY_LIMIT), project],
+      past: merged ? [...past.slice(0, -1), merged] : [...past.slice(-HISTORY_LIMIT), diff(project, next)],
       future: [],
       lastTag: tag ?? null,
       lastTagAt: now(),
@@ -137,18 +204,61 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   undo() {
     const { past, project, future } = get()
-    if (!past.length || !project) return
-    const prev = past[past.length - 1]
-    set({ project: prev, past: past.slice(0, -1), future: [project, ...future], lastTag: null, saveState: 'dirty' })
+    if (!project) return
+    const found = nextStep(project, past.toReversed(), revert)
+    if (!found) return set({ past: [] })
+    set({
+      project: found.value,
+      past: found.rest.toReversed(),
+      future: [found.step, ...future],
+      lastTag: null,
+      saveState: 'dirty',
+    })
     saveSoon()
   },
 
   redo() {
     const { past, project, future } = get()
-    if (!future.length || !project) return
-    const [next, ...rest] = future
-    set({ project: next, past: [...past, project], future: rest, lastTag: null, saveState: 'dirty' })
+    if (!project) return
+    const found = nextStep(project, future, reapply)
+    if (!found) return set({ future: [] })
+    set({
+      project: found.value,
+      past: [...past, found.step],
+      future: found.rest,
+      lastTag: null,
+      saveState: 'dirty',
+    })
     saveSoon()
+  },
+
+  applyAssistant(fn, summary) {
+    const { project, activity } = get()
+    if (!project) return null
+    const changed = produce(project, fn)
+    if (changed === project || changesNothing(diff(project, changed))) return null
+    const next = touched(changed)
+    const entry = { id: uid('act'), at: now(), summary, change: diff(project, next), reverted: false }
+    set({ project: next, activity: [entry, ...activity].slice(0, ACTIVITY_LIMIT), saveState: 'dirty' })
+    saveSoon()
+    const action = { label: 'Revert', run: () => revertFromToast(entry.id) }
+    get().toast(summary, { tone: 'success', group: 'assistant', action })
+    return entry
+  },
+
+  revertAssistant(id, opts) {
+    const { project, activity } = get()
+    const entry = activity.find((x) => x.id === id && !x.reverted)
+    if (!project || !entry) return { ok: false, conflicts: [] }
+    const { value, conflicts } = revert(project, entry.change, opts)
+    if (conflicts.length && !opts?.force) return { ok: false, conflicts }
+    set({
+      project: touched(adoptStrays(value)),
+      activity: activity.map((x) => (x === entry ? { ...x, reverted: true } : x)),
+      saveState: 'dirty',
+    })
+    saveSoon()
+    return { ok: true, conflicts }
   },
 
   async openProject(id) {
@@ -160,7 +270,13 @@ export const useStore = create<State & Actions>((set, get) => ({
     }
     localStorage.setItem(LAST_KEY, id)
     const dirty = loaded.dirty
-    set({ project: migrate(loaded.project), past: [], future: [], saveState: dirty ? 'dirty' : 'saved' })
+    set({
+      project: migrate(loaded.project),
+      past: [],
+      future: [],
+      activity: [],
+      saveState: dirty ? 'dirty' : 'saved',
+    })
     watchStory(id)
     warnToast(loaded.warnings)
     if (dirty) saveSoon()
@@ -170,7 +286,7 @@ export const useStore = create<State & Actions>((set, get) => ({
     void get().flush()
     unwatchStory()
     localStorage.removeItem(LAST_KEY)
-    set({ project: null, past: [], future: [] })
+    set({ project: null, past: [], future: [], activity: [] })
   },
 
   async addProject(p) {
@@ -187,7 +303,7 @@ export const useStore = create<State & Actions>((set, get) => ({
       if (saving) await saving
       unwatchStory()
       localStorage.removeItem(LAST_KEY)
-      set({ project: null, past: [], future: [], saveState: 'saved', saveProblem: null })
+      set({ project: null, past: [], future: [], activity: [], saveState: 'saved', saveProblem: null })
     }
     await trashStory(id)
     await uncacheProject(id)
@@ -204,7 +320,8 @@ export const useStore = create<State & Actions>((set, get) => ({
 
   toast(text, opts) {
     const id = toastSeq++
-    set({ toasts: [...get().toasts, { id, text, ...opts }] })
+    const staying = opts?.group ? get().toasts.filter((t) => t.group !== opts.group) : get().toasts
+    set({ toasts: [...staying, { id, text, ...opts }] })
     setTimeout(() => get().dismissToast(id), opts?.action ? 7000 : 3800)
   },
   dismissToast(id) {

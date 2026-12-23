@@ -12,6 +12,7 @@ import { Reconnect, Unsupported } from '../features/storage/Gate'
 import { Library } from '../features/library/Library'
 import { Home } from '../features/home/Home'
 import { useAppearance } from './useAppearance'
+import { useAssistant } from './useAssistant'
 import { useShortcuts } from './useShortcuts'
 
 const Write = lazy(() => import('../features/write/Write').then((m) => ({ default: m.Write })))
@@ -65,6 +66,7 @@ export function App() {
   const route = useRoute()
   useAppearance()
   useShortcuts()
+  useAssistant()
   useEffect(() => {
     void useStore.getState().init()
     // Ask the browser not to evict the cache when disk space runs low.

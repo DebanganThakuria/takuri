@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 /** A dialog over a dimmed page; Escape or a click on the backdrop closes it. */
@@ -15,6 +15,7 @@ export function Modal({
   footer?: ReactNode
   width?: number
 }) {
+  const titleId = useId()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -26,11 +27,12 @@ export function Modal({
         className="modal"
         role="dialog"
         aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         style={width ? { width: `min(${width}px, 100%)` } : undefined}
       >
         {title && (
           <div className="modal-head">
-            <h2 className="display" style={{ fontSize: '1.35rem' }}>
+            <h2 id={titleId} className="display" style={{ fontSize: '1.35rem' }}>
               {title}
             </h2>
           </div>

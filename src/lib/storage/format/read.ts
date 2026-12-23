@@ -9,9 +9,13 @@ import { LOG_FILE, PLANTS_FILE, STORY_FILE, TIMELINE_FILE, recordKind } from './
 import { finish, readRecord, type ReadContext } from './records'
 import { emptyProject } from './story'
 
-/** Records changed by a read: chapters and entities by id, and other top-level fields by name. */
+/**
+ * Records changed by a read: chapters and entities by id, the chapters whose suggestions were read, and other
+ * top-level fields by name.
+ */
 export interface Touched {
   chapters: string[]
+  suggestions: string[]
   entities: string[]
   keys: Set<keyof Project>
 }
@@ -53,7 +57,7 @@ export async function readStory(
   const partial = !!(opts.partial && base)
   const index = raw.get(INDEX_FILE) ?? raw.get(LEGACY_INDEX_FILE)
   const hasStory = raw.has(STORY_FILE)
-  const touched: Touched = { chapters: [], entities: [], keys: new Set() }
+  const touched: Touched = { chapters: [], suggestions: [], entities: [], keys: new Set() }
   let p: Project
   if (partial) {
     p = {

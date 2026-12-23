@@ -3,8 +3,8 @@
 import type { Draft } from 'immer'
 import { undoToast } from '../actions'
 import { useStore } from '../store'
-import type { EdgeKind, Project, TileCell, TileMap } from '../types'
-import { pickColor, uid } from '../util'
+import type { EdgeKind, Project, TileMap } from '../types'
+import { eraseTile, paintTile, placeLocation, putLabel, setEdge, startJourney, unplaceLocation } from './edits'
 import { key, ownedEdge, type Hex, type Side } from './hex'
 import { tileById, type TileLayer } from './tiles'
 
@@ -18,20 +18,6 @@ const edit = (mapId: string, fn: (m: Draft<TileMap>, d: Draft<Project>) => void,
     { untimed },
   )
 
-/** Take `layer` off a cell of `cells`; a cell left with nothing is dropped. */
-function removeLayer(cells: Record<string, TileCell>, k: string, layer: TileLayer) {
-  if (!cells[k]) return
-  delete cells[k][layer]
-  if (!cells[k].terrain && !cells[k].feature) delete cells[k]
-}
-
-/** Take `layer` off an unknown tile of the map; the map's unknown table goes when it is empty. */
-function removeUnknown(m: Draft<TileMap>, k: string, layer: TileLayer) {
-  if (!m.unknown) return
-  removeLayer(m.unknown, k, layer)
-  if (!Object.keys(m.unknown).length) delete m.unknown
-}
-
 const tileMapOf = (mapId: string) => {
   const m = useStore.getState().project?.maps.find((x) => x.id === mapId)
   return m?.kind === 'tiles' ? m : undefined
@@ -44,11 +30,7 @@ export function paintCells(mapId: string, hexes: Hex[], tileId: string, strokeId
   edit(
     mapId,
     (m) => {
-      for (const h of hexes) {
-        const k = key(h)
-        ;(m.cells[k] ??= {})[tile.layer] = tile.id
-        removeUnknown(m, k, tile.layer)
-      }
+      for (const h of hexes) paintTile(m, h, tile)
     },
     `paint:${strokeId}`,
     true,
@@ -62,10 +44,7 @@ export function clearLayer(mapId: string, at: Hex, layer: TileLayer): void {
   const id = m?.cells[k]?.[layer]
   const raw = m?.unknown?.[k]?.[layer]
   if (!m || !(id || raw)) return
-  edit(mapId, (t) => {
-    if (id) removeLayer(t.cells, k, layer)
-    else removeUnknown(t, k, layer)
-  })
+  edit(mapId, (t) => eraseTile(t, at, layer))
   undoToast(id ? `Removed ${tileById(id)?.name ?? 'tile'}` : 'Removed unknown tile')
 }
 
@@ -79,20 +58,13 @@ export function swapLayer(mapId: string, at: Hex, tileId: string): void {
 
 /** Link a hex to a codex location. A location has one marker per map (marking again moves it); a hex holds one. */
 export function markPlace(mapId: string, at: Hex, locationId: string): void {
-  const k = key(at)
-  edit(mapId, (m) => {
-    m.places = m.places.filter((p) => p.locationId !== locationId && p.at !== k)
-    m.places.push({ at: k, locationId })
-  })
+  edit(mapId, (m) => placeLocation(m, at, locationId))
 }
 
 /** Take a location off the map, along with its journey stops, and offer Undo. */
 export function unmarkPlace(mapId: string, locationId: string): void {
   if (!tileMapOf(mapId)?.places.some((p) => p.locationId === locationId)) return
-  edit(mapId, (m) => {
-    m.places = m.places.filter((p) => p.locationId !== locationId)
-    for (const j of m.journeys) j.stops = j.stops.filter((s) => s !== locationId)
-  })
+  edit(mapId, (m) => unplaceLocation(m, locationId))
   undoToast('Removed the marker')
 }
 
@@ -104,9 +76,9 @@ export function addJourneyStop(mapId: string, journeyId: string, locationId: str
 
 /** Begin an empty journey for a character and return its id. */
 export function addJourney(mapId: string, entityId: string): string {
-  const id = uid('jrn')
+  let id = ''
   const name = useStore.getState().project?.entities.find((e) => e.id === entityId)?.name ?? entityId
-  edit(mapId, (m) => void m.journeys.push({ id, entityId, color: pickColor(name), stops: [] }))
+  edit(mapId, (m) => void (id = startJourney(m, entityId, name)))
   return id
 }
 
@@ -126,25 +98,15 @@ export function deleteJourney(mapId: string, journeyId: string): void {
 
 /** Put a label on a hex, replacing the one there; empty text removes it. */
 export function setLabel(mapId: string, at: Hex, text: string): void {
-  const k = key(at)
-  const t = text.trim()
-  edit(mapId, (m) => {
-    m.labels = m.labels.filter((l) => l.at !== k)
-    if (t) m.labels.push({ id: uid('lbl'), at: k, text: t })
-  })
+  edit(mapId, (m) => putLabel(m, at, text))
 }
 
 /** Toggle a river or road on a hex side; the edge is stored once, on the hex that owns it. */
 export function toggleEdge(mapId: string, at: Hex, side: Side, kind: EdgeKind): void {
   const owned = ownedEdge(at, side)
   const k = key(owned.at)
-  edit(mapId, (m) => {
-    let e = m.edges.find((x) => x.at === k && x.side === owned.side)
-    if (!e) m.edges.push((e = { at: k, side: owned.side }))
-    if (e[kind]) delete e[kind]
-    else e[kind] = true
-    if (!e.river && !e.road) m.edges = m.edges.filter((x) => x !== e)
-  })
+  const present = !!tileMapOf(mapId)?.edges.find((e) => e.at === k && e.side === owned.side)?.[kind]
+  edit(mapId, (m) => setEdge(m, at, side, kind, !present))
 }
 
 /** Wipe everything painted and placed on a map; the map itself stays. Callers ask first. */

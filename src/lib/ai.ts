@@ -82,6 +82,22 @@ export function chapterContext(p: Project, chapterId: string, opts: { includeTex
   return out.join('\n')
 }
 
+/** The threads tying an entry to other cards on any board; `from` when the thread starts at the entry. */
+export function relationsOf(p: Project, id: string) {
+  const relations: { label: string; name: string; from: boolean }[] = []
+  for (const b of p.boards) {
+    const mine = b.cards.filter((c) => c.ref.type === 'entity' && c.ref.id === id).map((c) => c.id)
+    for (const t of b.threads) {
+      const other = mine.includes(t.from) ? t.to : mine.includes(t.to) ? t.from : null
+      if (!other) continue
+      const card = b.cards.find((c) => c.id === other)
+      const name = card?.ref.type === 'entity' ? p.entities.find((x) => x.id === card.ref.id)?.name : card?.text
+      if (name) relations.push({ label: t.label || 'linked to', name, from: mine.includes(t.from) })
+    }
+  }
+  return relations
+}
+
 /** Markdown a writer can paste into an AI tool to talk about one codex entry. */
 export function entityContext(p: Project, id: string) {
   const e = p.entities.find((x) => x.id === id)
@@ -90,22 +106,9 @@ export function entityContext(p: Project, id: string) {
   const appearances = orderedChapters(p).filter((c) => mentionsOf(p, c).some((x) => x.id === id))
   if (appearances.length)
     out.push('## Appears in', '', ...appearances.map((c) => `- ${c.title}${c.synopsis ? `: ${c.synopsis}` : ''}`), '')
-  const rel: string[] = []
-  for (const b of p.boards) {
-    const mine = b.cards.filter((c) => c.ref.type === 'entity' && c.ref.id === id).map((c) => c.id)
-    for (const t of b.threads) {
-      const other = mine.includes(t.from) ? t.to : mine.includes(t.to) ? t.from : null
-      if (!other) continue
-      const card = b.cards.find((c) => c.id === other)
-      const name = card?.ref.type === 'entity' ? p.entities.find((x) => x.id === card.ref.id)?.name : card?.text
-      if (name)
-        rel.push(
-          mine.includes(t.from)
-            ? `- ${t.label || 'linked to'} → ${name}`
-            : `- ${name} → ${t.label || 'linked to'} → ${e.name}`,
-        )
-    }
-  }
+  const rel = relationsOf(p, id).map(({ label, name, from }) =>
+    from ? `- ${label} → ${name}` : `- ${name} → ${label} → ${e.name}`,
+  )
   if (rel.length) out.push('## Relationships', '', ...rel, '')
   const events = p.events.filter((ev) => ev.entityIds.includes(id)).toSorted((a, b) => a.start - b.start)
   if (events.length)

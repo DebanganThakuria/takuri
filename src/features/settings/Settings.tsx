@@ -1,8 +1,9 @@
-import { BookOpen, Globe, HardDrive, Info, Keyboard, Palette, PenLine, Waypoints } from 'lucide-react'
+import { BookOpen, Bot, Globe, HardDrive, Info, Keyboard, Palette, PenLine, Waypoints } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { routeHref } from '../../lib/router'
 import { About } from './sections/About'
 import { Appearance } from './sections/Appearance'
+import { Assistant } from './sections/Assistant'
 import { BoardSettings } from './sections/BoardSettings'
 import { Data } from './sections/Data'
 import { Shortcuts } from './sections/Shortcuts'
@@ -20,6 +21,7 @@ const SECTIONS = [
   { id: 'world', label: 'World rules', icon: Globe, needsProject: true },
   { id: 'board', label: 'Board', icon: Waypoints, needsProject: false },
   { id: 'data', label: 'Files, sync & AI', icon: HardDrive, needsProject: true },
+  { id: 'assistant', label: 'Assistant', icon: Bot, needsProject: false },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, needsProject: false },
   { id: 'about', label: 'About', icon: Info, needsProject: false },
 ] as const
@@ -60,6 +62,7 @@ export function Settings({ section }: { section?: string }) {
             {cur.id === 'world' && <World />}
             {cur.id === 'board' && <BoardSettings />}
             {cur.id === 'data' && <Data />}
+            {cur.id === 'assistant' && <Assistant />}
             {cur.id === 'shortcuts' && <Shortcuts />}
             {cur.id === 'about' && <About />}
           </div>

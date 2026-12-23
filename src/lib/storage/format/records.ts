@@ -6,10 +6,13 @@ import { ENTITY_KINDS } from '../../types'
 import { newChapter, newEntity, orderedChapters } from '../../model'
 import { now, pickColor, uid } from '../../util'
 import { fileToDataURL, list, readTime, str, type FileData } from './common'
+import { historyFromFront } from './history'
+import { entryCalled, linked, named, titled } from './links'
 import type { Touched } from './read'
-import { DIR_KIND, LOG_FILE, PLANTS_FILE, STORY_FILE, TIMELINE_FILE, recordKind } from './paths'
+import { DIR_KIND, LOG_FILE, PLANTS_FILE, STORY_FILE, TIMELINE_FILE, recordKind, suggestionsKey } from './paths'
 import { mapFileKind, readTileMap } from './mapRecord'
 import { readStoryFile, withIds } from './story'
+import { readSuggestions } from './suggestions'
 
 /** State shared by the readers of one call to `readStory`. */
 export interface ReadContext {
@@ -24,7 +27,7 @@ export interface ReadContext {
   /** The file that holds each record id, so a second file with the same id is not read as a second record. */
   claims: Map<string, string>
   links: { e: Entity; data: Record<string, unknown> }[]
-  povs: { c: Chapter; name: string }[]
+  povs: { c: Chapter; name: string; id: unknown }[]
   contents?: Record<string, unknown>
   /** Problems found in files that were still read, each naming its file; shown to the person once. */
   warnings: string[]
@@ -65,7 +68,12 @@ function readChapter(ctx: ReadContext, path: string, data: Record<string, unknow
   const prev = id ? (p.chapters.find((c) => c.id === id) ?? ctx.base?.chapters.find((c) => c.id === id)) : undefined
   let volTitle = typeof data.volume === 'string' ? data.volume : undefined
   const fileVol = Number(name.match(/^(\d+)-/)?.[1] ?? 1) - 1
-  let vol = volTitle ? p.volumes.find((v) => v.title === volTitle) : p.volumes.find((v) => v.order === fileVol)
+  const numbered = p.volumes.find((v) => v.order === fileVol)
+  // A title two volumes share is settled by the id beside it, else by the number in the file name.
+  const shared = volTitle ? p.volumes.filter((v) => v.title === volTitle) : []
+  let vol = volTitle
+    ? (shared.find((v) => v.id === data.volume_id) ?? shared.find((v) => v === numbered) ?? shared[0])
+    : numbered
   if (!vol) {
     volTitle ??= `Volume ${fileVol + 1}`
     vol = { id: uid('vol'), title: volTitle, order: p.volumes.length }
@@ -97,7 +105,8 @@ function readChapter(ctx: ReadContext, path: string, data: Record<string, unknow
   if (!Number.isFinite(updated)) c.updatedAt = changed ? now() : c.updatedAt
   else c.updatedAt = prev && changed && updated <= prev.updatedAt ? now() : updated
   c.snapshots = ctx.fresh ? [] : (c.snapshots ?? [])
-  if (typeof data.pov === 'string') ctx.povs.push({ c, name: data.pov })
+  c.suggestions = ctx.fresh ? [] : (c.suggestions ?? [])
+  if (typeof data.pov === 'string') ctx.povs.push({ c, name: data.pov, id: data.pov_id })
   ctx.touched.chapters.push(c.id)
   p.chapters = upsert(p.chapters, c)
 }
@@ -126,6 +135,7 @@ function readEntity(ctx: ReadContext, path: string, data: Record<string, unknown
       : []
   if (!prev || prev.body.trim() !== body.trim()) e.body = body
   e.progression ??= []
+  e.history ??= []
   e.createdAt = readTime(data.created, e.createdAt)
   e.updatedAt = readTime(data.updated, now())
   ctx.links.push({ e, data })
@@ -145,6 +155,28 @@ function readSnapshot(ctx: ReadContext, path: string, data: Record<string, unkno
   }
   c.snapshots = upsert(c.snapshots ?? [], snap).toSorted((a, b) => b.at - a.at)
   if (!ctx.touched.chapters.includes(c.id)) ctx.touched.chapters.push(c.id)
+}
+
+/**
+ * A chapter's suggestions file. One whose chapter is not in the story, or whose chapter another file already
+ * covers, is left alone rather than lost.
+ */
+function readSuggestionsFile(ctx: ReadContext, path: string, data: Record<string, unknown>) {
+  const chapterId = str(data.chapter, path.split('/')[1].replace(/\.md$/, ''))
+  const c = ctx.p.chapters.find((x) => x.id === chapterId)
+  const owner = ctx.claims.get(suggestionsKey(chapterId))
+  const problem = !c
+    ? 'its chapter is not in this story'
+    : owner && owner !== path
+      ? `it is for the same chapter as ${owner}`
+      : null
+  if (problem) {
+    ctx.unreadable.push(path)
+    return void ctx.warnings.push(`${path}, ${problem}, so it was left untouched`)
+  }
+  ctx.claims.set(suggestionsKey(chapterId), path)
+  c!.suggestions = readSuggestions(data.suggestions, `${path}, suggestions`, ctx.warnings)
+  ctx.touched.suggestions.push(chapterId)
 }
 
 /** Why a record file must be left alone: its id is held by another file, or by a record of another kind. */
@@ -194,6 +226,7 @@ export async function readRecord(
   if (kind === 'chapter') return readChapter(ctx, path, data, body)
   if (kind === 'entity') return readEntity(ctx, path, data, body)
   if (kind === 'snapshot') return readSnapshot(ctx, path, data, body)
+  if (kind === 'suggestions') return readSuggestionsFile(ctx, path, data)
   if (kind === 'board') {
     const id = idFor(ctx, path, data, make('brd'))
     const b = { ...data, id, name: str(data.name, 'Board'), cards: list(data.cards), threads: list(data.threads) }
@@ -243,37 +276,43 @@ export async function readRecord(
   }
 }
 
+/** The entries a list of member names stands for, each id beside the list used once. */
+function membersOf(p: Project, names: unknown[], beside: unknown) {
+  const ids = new Set(list<unknown>(beside))
+  return names.flatMap((name) => {
+    if (typeof name !== 'string') return []
+    const id = p.entities.find((x) => ids.has(x.id) && entryCalled(x, name))?.id
+    ids.delete(id)
+    return linked(p.entities, name, id, entryCalled)?.id ?? []
+  })
+}
+
 /** Resolves links by name, loads entity images, orders records, and tidies chapter positions. */
 export async function finish(ctx: ReadContext) {
   const { p } = ctx
-  const byName = (n: unknown) => {
-    if (typeof n !== 'string') return undefined
-    const l = n.toLowerCase()
-    return p.entities.find((x) => x.name.toLowerCase() === l || x.aliases.some((a) => a.toLowerCase() === l))
-  }
   if (!ctx.partial && ctx.contents) sortByContents(p, ctx.contents)
   const chapters = orderedChapters(p)
   for (const { e, data } of ctx.links) {
     const keep = ctx.base?.entities.find((x) => x.id === e.id)?.image
     e.image = await image(ctx, data.image, keep)
-    e.parentId = byName(data.parent)?.id
-    if (Array.isArray(data.members)) e.memberIds = data.members.map((m) => byName(m)?.id).filter(Boolean) as string[]
-    else e.memberIds = undefined
-    const sys = p.powerSystems.find((s) => s.name === data.power_system)
+    e.parentId = linked(p.entities, data.parent, data.parent_id, entryCalled)?.id
+    e.memberIds = Array.isArray(data.members) ? membersOf(p, data.members, data.member_ids) : undefined
+    const sys = linked(p.powerSystems, data.power_system, data.power_system_id, named)
     e.powerSystemId = sys?.id
     e.progression = list<Record<string, unknown>>(data.progression).map((step, i) => {
-      const tierIdx = sys ? sys.tiers.findIndex((t) => t.name === step.tier) : -1
+      const tier = linked(sys?.tiers ?? [], step.tier, step.tier_id, named)
       return {
         id: str(step.id) || e.progression[i]?.id || uid('pr'),
-        chapterId: chapters.find((c) => c.title === step.chapter)?.id,
+        chapterId: linked(chapters, step.chapter, step.chapter_id, titled)?.id,
         label: step.label ? String(step.label) : undefined,
-        tier: tierIdx >= 0 ? tierIdx : undefined,
+        tier: tier && sys!.tiers.indexOf(tier),
         stats: (step.stats as Record<string, number>) ?? {},
         note: step.note ? String(step.note) : undefined,
       }
     })
+    e.history = historyFromFront(data.history, p, `The history of ${e.name}`, ctx.warnings)
   }
-  for (const { c, name } of ctx.povs) c.povId = byName(name)?.id
+  for (const { c, name, id } of ctx.povs) c.povId = linked(p.entities, name, id, entryCalled)?.id
   for (const v of p.volumes) {
     p.chapters
       .filter((c) => c.volumeId === v.id)

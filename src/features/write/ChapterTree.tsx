@@ -92,6 +92,7 @@ const ChapterTreeView = memo(function ChapterTreeView({
               title: `${c.title} (copy)`,
               order: c.order + 1,
               snapshots: [],
+              suggestions: [],
               createdAt: now(),
               updatedAt: now(),
             })

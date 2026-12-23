@@ -69,9 +69,19 @@ export const GUIDES: Record<GuideId, Guide> = {
       },
       { title: 'See who is in the scene', body: 'The panel on the right lists everyone mentioned in this chapter.' },
       { title: 'Keep versions', body: 'Take a snapshot before a big rewrite; restore it any time.' },
+      {
+        title: 'Review suggestions',
+        body: 'What an assistant proposes is marked in the text: click a mark, or open the Review tab. Nothing changes until you accept, and ⌘ Z takes an answer back.',
+      },
+      {
+        title: 'Weigh a rewrite',
+        body: '“Compare” sets it beside your passage, where you can edit it before accepting.',
+      },
     ],
     keys: [
       ['⌘ F', 'Find in chapter'],
+      ['F8 / ⇧ F8', 'Next or previous suggestion'],
+      ['⌥ Enter', 'Open the suggestion at the cursor'],
       ['⌘ ⌥ ↑ / ↓', 'Previous or next chapter'],
       ['⌘ \\', 'Focus mode'],
       ['* * *', 'Scene break'],
@@ -121,6 +131,14 @@ export const GUIDES: Record<GuideId, Guide> = {
         title: 'Track growth',
         body: 'For characters, the Progression tab records tiers and stats chapter by chapter.',
       },
+      {
+        title: 'Keep track',
+        body: 'Under Whereabouts (characters) or Holders (items), record a move or a hand-over from the chapter where it happens.',
+      },
+      {
+        title: 'Ask where everyone is',
+        body: '“Where is everyone” shows who is in which place and who holds what, as of any chapter.',
+      },
       { title: 'See where it appears', body: '“Appearances & links” shows every chapter that mentions the entry.' },
     ],
   },
@@ -168,6 +186,10 @@ export const GUIDES: Record<GuideId, Guide> = {
         body: 'Under “Files, sync & AI”, see your Takuri folder and this story’s folder, move to another folder, or export copies.',
       },
       { title: 'World rules', body: 'Define power systems, tiers, stats and the calendar your timeline uses.' },
+      {
+        title: 'AI assistant',
+        body: 'Under “Assistant”, pair an AI app such as Claude with Takuri. It works through Takuri, so there is no need to let it into your story folder.',
+      },
     ],
   },
 }

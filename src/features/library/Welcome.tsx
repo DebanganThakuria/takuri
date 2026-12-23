@@ -23,7 +23,7 @@ export function Welcome({
         <h1 className="display">Spin your story into thread.</h1>
         <p>
           Takuri keeps a whole novel in one place: chapters, characters, places, timelines, maps and a board of red
-          string. It runs on your computer, and your words never leave it.
+          string. It runs on your computer, and your words stay there unless you connect an AI assistant.
         </p>
         {needsFolder ? (
           <ChooseFolder />

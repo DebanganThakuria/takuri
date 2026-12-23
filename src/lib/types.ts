@@ -21,6 +21,27 @@ export interface ProgressEntry {
   note?: string
 }
 
+/**
+ * From one chapter on: where a character is, or who holds an item. Ids that no longer name a record are
+ * kept, so that nothing the writer noted is lost.
+ */
+export interface HistoryRecord {
+  id: string
+  /** The chapter it holds from; absent only in a record edited by hand. */
+  chapterId?: string
+  /** Where a character is; absent when nobody knows. */
+  placeId?: string
+  /** Who holds an item: a character, a faction, or the location it lies in. */
+  holderId?: string
+  /** The item is lost. */
+  lost?: boolean
+  /** When it happened in the story, in calendar units. */
+  date?: number
+  note?: string
+  /** Front matter keys Takuri does not understand, written back unchanged. */
+  extra?: Record<string, unknown>
+}
+
 export interface Entity {
   id: string
   kind: EntityKind
@@ -42,6 +63,8 @@ export interface Entity {
   status?: 'alive' | 'dead' | 'missing' | 'unknown'
   powerSystemId?: string
   progression: ProgressEntry[]
+  /** A character's whereabouts or an item's holders, chapter by chapter. */
+  history: HistoryRecord[]
   // Faction / relations
   memberIds?: string[]
   createdAt: number
@@ -57,6 +80,26 @@ export interface Snapshot {
   body: string
 }
 
+/**
+ * A change or remark the assistant proposes about a chapter, waiting for the writer. `fix` and `rewrite`
+ * replace a passage of the text, `note` comments on one or on the chapter, `title` and `synopsis` propose new
+ * ones. `quote` is what it was made about, exactly, and `prefix` and `suffix` the text around it.
+ */
+export interface Suggestion {
+  id: string
+  kind: 'fix' | 'rewrite' | 'note' | 'title' | 'synopsis'
+  /** The passage, or the title or synopsis as it was; empty for a note on the whole chapter. */
+  quote: string
+  prefix: string
+  suffix: string
+  /** The replacement, or the note. */
+  text: string
+  reason: string
+  at: number
+  /** Front matter keys Takuri does not understand, written back unchanged. */
+  extra?: Record<string, unknown>
+}
+
 export interface Chapter {
   id: string
   volumeId: string
@@ -70,6 +113,8 @@ export interface Chapter {
   /** Webnovel release date (ISO yyyy-mm-dd). */
   releaseDate?: string
   snapshots: Snapshot[]
+  /** Waiting for the writer to accept or reject. */
+  suggestions: Suggestion[]
   createdAt: number
   updatedAt: number
 }

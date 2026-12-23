@@ -1,7 +1,19 @@
 // Pure helpers over the data model: new records and reading order. No store
 // access, so the file format and storage code can use them too.
 
-import type { Chapter, ChapterStatus, Entity, EntityKind, Project, Volume } from './types'
+import { produce } from 'immer'
+import type {
+  Board,
+  BoardCard,
+  Chapter,
+  ChapterStatus,
+  Entity,
+  EntityKind,
+  Lane,
+  Project,
+  TimelineEvent,
+  Volume,
+} from './types'
 import { now, pickColor, uid } from './util'
 
 /** Label and colour for each chapter status, in workflow order. */
@@ -40,6 +52,7 @@ export function newEntity(
     tags: [],
     fields: [],
     progression: [],
+    history: [],
     status: kind === 'character' ? 'alive' : undefined,
     createdAt: t,
     updatedAt: t,
@@ -50,6 +63,11 @@ export function newEntity(
 /** A new volume at position `order`. */
 export function newVolume(title: string, order: number): Volume {
   return { id: uid('vol'), title, order }
+}
+
+/** A new timeline lane. */
+export function newLane(name: string, color: string): Lane {
+  return { id: uid('lane'), name, color }
 }
 
 /** A new, empty chapter in a volume. */
@@ -64,6 +82,7 @@ export function newChapter(volumeId: string, order: number, title = 'Untitled ch
     synopsis: '',
     body: '',
     snapshots: [],
+    suggestions: [],
     createdAt: t,
     updatedAt: t,
   }
@@ -77,7 +96,49 @@ export function orderedChapters(p: Project): Chapter[] {
   )
 }
 
+/** The threads of a board that still have both their cards. */
+function tiedThreads(b: Board) {
+  const cards = new Set(b.cards.map((c) => c.id))
+  return b.threads.filter((t) => cards.has(t.from) && cards.has(t.to))
+}
+
+/**
+ * `p` with every chapter in a volume and every timeline event on a lane that exist, so that none is left
+ * invisible: strays move to the last volume or the first lane, made if there is none. A thread missing one of
+ * its cards is dropped. `p` itself when all are at home.
+ */
+export function adoptStrays(p: Project): Project {
+  const volumes = new Set(p.volumes.map((v) => v.id))
+  const lanes = new Set(p.lanes.map((l) => l.id))
+  const isStrayChapter = (c: Chapter) => !volumes.has(c.volumeId)
+  const isStrayEvent = (e: TimelineEvent) => !lanes.has(e.laneId)
+  const loose = p.boards.some((b) => tiedThreads(b).length < b.threads.length)
+  if (!loose && !p.chapters.some(isStrayChapter) && !p.events.some(isStrayEvent)) return p
+  return produce(p, (d) => {
+    for (const b of d.boards) b.threads = tiedThreads(b)
+    const strays = d.chapters.filter(isStrayChapter)
+    if (strays.length) {
+      if (!d.volumes.length) d.volumes.push(newVolume('Volume One', 0))
+      const volumeId = d.volumes.at(-1)!.id
+      let order = Math.max(-1, ...d.chapters.filter((c) => c.volumeId === volumeId).map((c) => c.order))
+      for (const c of strays) Object.assign(c, { volumeId, order: ++order })
+    }
+    const events = d.events.filter(isStrayEvent)
+    if (!events.length) return
+    if (!d.lanes.length) d.lanes.push(newLane('Main plot', '#E8875B'))
+    for (const e of events) e.laneId = d.lanes[0].id
+  })
+}
+
 /** A chapter's number in reading order, from 1. */
 export function chapterNumber(p: Project, id: string) {
   return orderedChapters(p).findIndex((c) => c.id === id) + 1
+}
+
+/** The text a card shows as its title: the note, or the name of what it pins. */
+export function cardTitle(p: Project, c: BoardCard) {
+  if (c.ref.type === 'note') return c.text ?? ''
+  if (c.ref.type === 'entity') return p.entities.find((e) => e.id === c.ref.id)?.name
+  if (c.ref.type === 'chapter') return p.chapters.find((e) => e.id === c.ref.id)?.title
+  return p.events.find((e) => e.id === c.ref.id)?.title
 }

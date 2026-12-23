@@ -1,21 +1,13 @@
-import type { Draft } from 'immer'
-import type {
-  PowerSystem,
-  Arc,
-  Board,
-  Chapter,
-  Entity,
-  EntityKind,
-  Plant,
-  Project,
-  TimelineEvent,
-  Volume,
-} from './types'
+import { produce, type Draft } from 'immer'
+import type { Edit } from './anchor'
+import { reapply, revert } from './changes'
+import type { PowerSystem, Arc, Board, Chapter, Entity, EntityKind, Plant, Project, TimelineEvent } from './types'
 import { onBeforeFlush, useStore } from './store'
-import { newChapter, newEntity, newVolume } from './model'
+import { newChapter, newEntity, newLane, newVolume } from './model'
 import { SWATCHES, countWords, now, today, uid } from './util'
 import { forgetEntity } from './atlas/tileMap'
 import { scanMentions, wordsOf } from './cache'
+import { resolve, restore, setBody, type Resolution } from './suggestions'
 
 export { KIND_META, chapterNumber, newChapter, newEntity, newVolume, orderedChapters } from './model'
 
@@ -45,26 +37,45 @@ export function patchEntity(id: string, patch: Partial<Entity>, tag?: string) {
 /** Delete a codex entry and take it off boards, events, maps, chapters and other entries; offers Undo. */
 export function deleteEntity(id: string) {
   const e = S().project?.entities.find((x) => x.id === id)
-  S().update((d) => {
-    d.entities = d.entities.filter((x) => x.id !== id)
-    for (const b of d.boards) {
-      const gone = new Set(b.cards.filter((c) => c.ref.type === 'entity' && c.ref.id === id).map((c) => c.id))
-      b.cards = b.cards.filter((c) => !gone.has(c.id))
-      b.threads = b.threads.filter((t) => !gone.has(t.from) && !gone.has(t.to))
-    }
-    for (const ev of d.events) ev.entityIds = ev.entityIds.filter((x) => x !== id)
-    for (const m of d.maps) {
-      if (m.kind === 'tiles') {
-        forgetEntity(m, id)
-        continue
-      }
-      m.journeys = m.journeys.filter((j) => j.entityId !== id)
-      for (const p of m.pins) if (p.locationId === id) p.locationId = undefined
-    }
-    for (const c of d.chapters) if (c.povId === id) c.povId = undefined
-    for (const x of d.entities) if (x.parentId === id) x.parentId = undefined
-  })
+  S().update((d) => removeEntity(d, id))
   if (e) undoToast(`Deleted ${e.name}`)
+}
+
+/** Takes a codex entry out of a draft, with every reference to it. */
+export function removeEntity(d: Draft<Project>, id: string) {
+  d.entities = d.entities.filter((x) => x.id !== id)
+  for (const b of d.boards)
+    removeBoardCards(
+      b,
+      b.cards.filter((c) => c.ref.type === 'entity' && c.ref.id === id).map((c) => c.id),
+    )
+  for (const ev of d.events) ev.entityIds = ev.entityIds.filter((x) => x !== id)
+  for (const m of d.maps) {
+    if (m.kind === 'tiles') {
+      forgetEntity(m, id)
+      continue
+    }
+    m.journeys = m.journeys.filter((j) => j.entityId !== id)
+    for (const p of m.pins) if (p.locationId === id) p.locationId = undefined
+  }
+  for (const c of d.chapters) if (c.povId === id) c.povId = undefined
+  for (const x of d.entities) {
+    if (x.parentId === id) x.parentId = undefined
+    if (x.memberIds?.includes(id)) x.memberIds = x.memberIds.filter((m) => m !== id)
+  }
+}
+
+/** Takes cards off a board in a draft, cutting their threads. */
+export function removeBoardCards(b: Draft<Board>, cardIds: readonly string[]) {
+  const gone = new Set(cardIds)
+  b.cards = b.cards.filter((c) => !gone.has(c.id))
+  b.threads = b.threads.filter((t) => !gone.has(t.from) && !gone.has(t.to))
+}
+
+/** Takes a timeline lane and its events out of a draft. */
+export function removeLane(d: Draft<Project>, id: string) {
+  d.lanes = d.lanes.filter((l) => l.id !== id)
+  d.events = d.events.filter((e) => e.laneId !== id)
 }
 
 /** Show a toast that offers to undo the last change. */
@@ -74,31 +85,33 @@ export function undoToast(text: string) {
 
 /** Add a chapter at the end of a volume (the last one by default) and return it. */
 export function addChapter(volumeId?: string, title?: string) {
-  const p = S().project!
-  let vid = volumeId ?? p.volumes[p.volumes.length - 1]?.id
-  let vol: Volume | undefined
-  if (!vid) {
-    vol = newVolume('Volume One', 0)
-    vid = vol.id
-  }
-  const order = p.chapters.filter((c) => c.volumeId === vid).length
-  const n = p.chapters.length + 1
-  const ch = newChapter(vid, order, title ?? `Chapter ${n}`)
-  S().update((d) => {
-    if (vol) d.volumes.push(vol)
-    d.chapters.push(ch)
-  })
-  return ch
+  let id = ''
+  S().update((d) => void (id = appendChapter(d, volumeId, title).id))
+  return S().project!.chapters.find((c) => c.id === id)!
+}
+
+/** Adds an empty chapter to a draft, at the end of a volume (the last one by default, made if there is none). */
+export function appendChapter(d: Draft<Project>, volumeId?: string, title?: string) {
+  const vid = volumeId ?? d.volumes[d.volumes.length - 1]?.id ?? appendVolume(d, 'Volume One').id
+  // After the last one, which after a deletion is further on than the count.
+  const order = Math.max(-1, ...d.chapters.filter((c) => c.volumeId === vid).map((c) => c.order)) + 1
+  const chapter = newChapter(vid, order, title ?? `Chapter ${d.chapters.length + 1}`)
+  d.chapters.push(chapter)
+  return chapter
 }
 
 /** Add a volume after the last one and return it. */
 export function addVolume(title?: string) {
-  const p = S().project!
-  const v = newVolume(title ?? `Volume ${p.volumes.length + 1}`, p.volumes.length)
-  S().update((d) => {
-    d.volumes.push(v)
-  })
-  return v
+  let id = ''
+  S().update((d) => void (id = appendVolume(d, title).id))
+  return S().project!.volumes.find((v) => v.id === id)!
+}
+
+/** Adds a volume to a draft, after the last one. */
+export function appendVolume(d: Draft<Project>, title?: string) {
+  const volume = newVolume(title ?? `Volume ${d.volumes.length + 1}`, d.volumes.length)
+  d.volumes.push(volume)
+  return volume
 }
 
 /** Change fields of a chapter; edits with the same `tag` merge into one undo step. */
@@ -128,7 +141,7 @@ export function setChapterBody(id: string, body: string) {
   logBase ??= { id, words: wordsOf(chapters[i]) }
   st.update((d) => {
     const c = d.chapters[i]
-    c.body = body
+    setBody(c, body)
     c.updatedAt = now()
   }, `body:${id}`)
   if (logTimer) clearTimeout(logTimer)
@@ -167,31 +180,94 @@ export function flushWordLog() {
 /** Delete a chapter and clear its board cards, events and plants; offers Undo. */
 export function deleteChapter(id: string) {
   const c = S().project?.chapters.find((x) => x.id === id)
-  S().update((d) => {
-    d.chapters = d.chapters.filter((x) => x.id !== id)
-    for (const b of d.boards) {
-      const gone = new Set(b.cards.filter((x) => x.ref.type === 'chapter' && x.ref.id === id).map((x) => x.id))
-      b.cards = b.cards.filter((x) => !gone.has(x.id))
-      b.threads = b.threads.filter((t) => !gone.has(t.from) && !gone.has(t.to))
-    }
-    for (const ev of d.events) if (ev.chapterId === id) ev.chapterId = undefined
-    for (const pl of d.plants) {
-      if (pl.plantedIn === id) pl.plantedIn = undefined
-      if (pl.paidIn === id) pl.paidIn = undefined
-    }
-  })
+  S().update((d) => removeChapter(d, id))
   if (c) undoToast(`Deleted ${c.title}`)
+}
+
+/** Takes a chapter out of a draft, with every reference to it. */
+export function removeChapter(d: Draft<Project>, id: string) {
+  d.chapters = d.chapters.filter((x) => x.id !== id)
+  for (const b of d.boards)
+    removeBoardCards(
+      b,
+      b.cards.filter((x) => x.ref.type === 'chapter' && x.ref.id === id).map((x) => x.id),
+    )
+  for (const ev of d.events) if (ev.chapterId === id) ev.chapterId = undefined
+  for (const pl of d.plants) {
+    if (pl.plantedIn === id) pl.plantedIn = undefined
+    if (pl.paidIn === id) pl.paidIn = undefined
+  }
 }
 
 /** Save a snapshot of a chapter's text that the writer can restore later. */
 export function takeSnapshot(id: string, label?: string) {
   S().update((d) => {
     const c = d.chapters.find((x) => x.id === id)
-    if (!c) return
-    if (c.snapshots[0]?.body === c.body) return
-    c.snapshots.unshift({ id: uid('snap'), at: now(), label: label ?? `${countWords(c.body)} words`, body: c.body })
-    c.snapshots = c.snapshots.slice(0, 40)
+    if (c) addSnapshot(c, label)
   })
+}
+
+/** Saves a chapter's text in a draft, unless the newest snapshot already holds it. */
+function addSnapshot(c: Draft<Chapter>, label?: string) {
+  if (c.snapshots[0]?.body === c.body) return
+  c.snapshots.unshift({ id: uid('snap'), at: now(), label: label ?? `${countWords(c.body)} words`, body: c.body })
+  c.snapshots = c.snapshots.slice(0, 40)
+}
+
+/** What the writer did about suggestions: the text afterwards, and what left the chapter or came back. */
+export interface Review {
+  body: string
+  /** Exactly what changed in the text, when that is known. */
+  edits?: Edit[]
+  resolved?: Resolution
+  /** Set when a resolution is being undone. */
+  restored?: Resolution
+  /** Takes a snapshot of the text first, under this label. */
+  snapshot?: string
+}
+
+function writeReview(c: Draft<Chapter>, { body, edits, resolved, restored, snapshot }: Review) {
+  if (snapshot) addSnapshot(c, snapshot)
+  if (resolved) resolve(c, resolved, body, edits)
+  if (restored) restore(c, restored, body)
+  c.updatedAt = now()
+}
+
+/** Accepts or rejects suggestions, as one undo step of the writer's. */
+export function reviewChapter(chapterId: string, review: Review) {
+  // Words the assistant proposed are not words the writer wrote today.
+  flushWordLog()
+  S().update((d) => {
+    const c = d.chapters.find((x) => x.id === chapterId)
+    if (c) writeReview(c, review)
+  })
+}
+
+/** Whether two chapters read the same and hold the same suggestions. */
+const reviewedAlike = (a: Chapter, b: Chapter) =>
+  a.body === b.body &&
+  a.title === b.title &&
+  a.synopsis === b.synopsis &&
+  a.suggestions.length === b.suggestions.length &&
+  a.suggestions.every((s) => b.suggestions.some((x) => x.id === s.id))
+
+/**
+ * Follows the editor's own undo or redo of a review. When the writer's last step (or next redo) gives just
+ * that, it is that step which is undone (or redone), so both histories stay as one.
+ */
+export function followReview(chapterId: string, review: Review) {
+  const { project, past, future, undo, redo } = S()
+  const c = project?.chapters.find((x) => x.id === chapterId)
+  if (!project || !c) return
+  const wanted = produce(c, (d) => writeReview(d, review))
+  const gives = (result: Project) => {
+    const x = result.chapters.find((y) => y.id === chapterId)
+    return !!x && reviewedAlike(x, wanted)
+  }
+  const last = past.at(-1)
+  if (last && gives(revert(project, last).value)) undo()
+  else if (future[0] && gives(reapply(project, future[0]).value)) redo()
+  else reviewChapter(chapterId, review)
 }
 
 /** A new, empty board. */
@@ -245,7 +321,7 @@ export function blankProject(title: string): Project {
     chapters: [ch],
     entities: [],
     boards: [newBoard('Plot board')],
-    lanes: [{ id: uid('lane'), name: 'Main plot', color: '#E8875B' }],
+    lanes: [newLane('Main plot', '#E8875B')],
     events: [],
     maps: [],
     arcs: [],
@@ -312,7 +388,7 @@ export function templateProject(kind: StoryTemplate, title: string): Project {
       p.chapters.push(c)
     }
     p.powerSystems = [defaultPowerSystem()]
-    p.lanes.push({ id: uid('lane'), name: 'Protagonist', color: '#D9616B' })
+    p.lanes.push(newLane('Protagonist', '#D9616B'))
     p.arcs = [
       {
         ...newArc('Arc One', '#E8875B'),

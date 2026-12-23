@@ -21,6 +21,9 @@ export function onScreenChange(f: () => void) {
   return () => void screenSubs.delete(f)
 }
 
+/** The route on screen now, for code outside React. */
+export const currentRoute = (): readonly string[] => current
+
 /** The current hash route as its parts, for example `['atlas', mapId]`. */
 export function useRoute(): string[] {
   return useSyncExternalStore(

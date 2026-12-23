@@ -3,11 +3,12 @@ import { Search, Settings } from 'lucide-react'
 import { NAV } from '../app/nav'
 import { useStore } from '../lib/store'
 import { routeHref } from '../lib/router'
+import { AssistantIndicator } from './assistant/AssistantIndicator'
 import { Logo } from './Logo'
 import { SaveIndicator } from './SaveIndicator'
 import { StorySwitcher } from './StorySwitcher'
 
-/** The left navigation rail: story switcher, screens, search, settings and the save indicator. */
+/** The left navigation rail: story switcher, screens, search, settings and the assistant and save indicators. */
 export function Rail({ active }: { active: string }) {
   const setPalette = useStore((s) => s.setPalette)
   const [switcher, setSwitcher] = useState<DOMRect | null>(null)
@@ -44,6 +45,7 @@ export function Rail({ active }: { active: string }) {
           <Settings />
           <span>Settings</span>
         </a>
+        <AssistantIndicator />
         <SaveIndicator />
       </div>
       {switcher && <StorySwitcher anchor={switcher} onClose={() => setSwitcher(null)} />}

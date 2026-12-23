@@ -1,13 +1,14 @@
 {
   "name": "takuri",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "start": "vite --open",
     "build": "tsc -b && vite build",
     "build:single": "tsc -b && vite build --mode single && mv release/index.html release/Takuri.html",
+    "build:mcp": "tsc -b && vite build --config mcp/vite.config.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings",
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.64.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
@@ -65,6 +67,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.1",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "fake-indexeddb": "6.2.9",
@@ -74,7 +77,8 @@
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vite-plugin-singlefile": "2.3.4",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "ws": "8.23.0"
   },
   "description": "Takuri: a local-first studio for writing long fiction.",
   "overrides": {

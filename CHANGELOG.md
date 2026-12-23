@@ -6,6 +6,32 @@ All notable changes to Takuri are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Added
+
+- An assistant: connect an AI app such as Claude and it can answer questions about your story and keep your codex,
+  timeline, plot, boards and maps while you write. It works through Takuri, and every change it makes can be
+  reverted.
+- Suggestions: the assistant proposes fixes, rewrites, titles and synopses, and leaves notes. Nothing in your text
+  changes until you accept it, and each card shows exactly what would change.
+- Where characters are and who holds each item, chapter by chapter, with a "Where is everyone" view.
+- Ready-made jobs in your AI app: update the codex from a chapter, check continuity, line edit, rewrite a selected
+  passage, find loose threads and recap the story.
+- Homebrew now installs `takuri-mcp`, the program your AI app runs; without Homebrew, download `takuri-mcp.mjs`
+  from the release.
+
+### Changed
+
+- The `AGENTS.md` in each story folder now asks AI agents to work through the assistant instead of editing your
+  files. You can still edit them yourself.
+
+### Fixed
+
+- Two characters, places, chapters or volumes with the same name no longer get mixed up when a story is read
+  back from its folder.
+- A chapter added after deleting one could land in the same place as another.
+
 ## [1.0.1] - 2026-12-20
 
 ### Changed

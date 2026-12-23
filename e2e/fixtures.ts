@@ -11,10 +11,16 @@ export interface SampleIds {
   lore: string
 }
 
-/** Waits until every finite animation on the page (menus popping in, screens rising) has ended or been cancelled. */
+/**
+ * Waits until every finite animation on the page (menus popping in, screens rising) has ended or been cancelled.
+ * The editor's cursor is left out: its one blink turns into an endless one when the editor gains focus.
+ */
 export const settle = (page: Page) =>
   page.evaluate(async () => {
-    const finite = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+    const finite = document.getAnimations().filter((a) => {
+      const target = (a.effect as KeyframeEffect | null)?.target
+      return a.effect?.getComputedTiming().iterations !== Infinity && !target?.classList.contains('cm-cursorLayer')
+    })
     await Promise.allSettled(finite.map((a) => a.finished))
   })
 
@@ -84,6 +90,11 @@ export class App {
     await this.open()
     await this.page.getByRole('button', { name: /sample/i }).click()
     await expect(this.page.locator('.dash-hero')).toBeVisible()
+    return this.sampleIds()
+  }
+
+  /** The ids in the open sample story that specs navigate by. */
+  sampleIds(): Promise<SampleIds> {
     return this.page.evaluate(() => {
       const p = window.__takuri!.useStore.getState().project!
       const first = (kind: string) => p.entities.find((e) => e.kind === kind)!.id

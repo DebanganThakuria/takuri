@@ -1,16 +1,17 @@
 // A story folder as a zip, and back.
 
 import type { Project } from '../../types'
+import { withoutSuggestions } from '../../suggestions'
 import { slugify } from '../../util'
 import type { FileData, FileMap } from './common'
 import { projectToFiles } from './write'
 
-/** The story's folder, zipped: the same files Takuri keeps on disk. */
+/** The story's folder, zipped: the same files Takuri keeps on disk, but for any suggestions. */
 export async function projectToZip(p: Project): Promise<Blob> {
   const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
   const root = zip.folder(slugify(p.title))!
-  for (const [path, data] of projectToFiles(p)) root.file(path, data)
+  for (const [path, data] of projectToFiles(withoutSuggestions(p))) root.file(path, data)
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' })
 }
 

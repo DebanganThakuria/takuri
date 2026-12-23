@@ -3,12 +3,14 @@ import { ArrowLeft, Bot, Shapes, Trash, Waypoints } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { go, routeHref } from '../../lib/router'
 import { KIND_META, deleteEntity, patchEntity } from '../../lib/actions'
+import { isTracked } from '../../lib/tracking'
 import { ENTITY_KINDS, type Entity } from '../../lib/types'
 import { uid } from '../../lib/util'
 import { confirmAction, useMenu, type MenuItem } from '../../components/ui'
 import { copyText, entityContext } from '../../lib/ai'
 import { EntityHeader } from './EntityHeader'
 import { EntityProfile } from './EntityProfile'
+import { History } from './History'
 import { Links } from './Links'
 import { NameIdeas } from './NameIdeas'
 import { Progression } from './Progression'
@@ -58,9 +60,12 @@ function showOnBoard(e: Entity) {
   go('board', b.id)
 }
 
-/** One codex entry's page: header, then Profile, Progression (characters) and Appearances & links tabs. */
+/**
+ * One codex entry's page: header, then the Profile, Whereabouts (characters) or Holders (items), Progression
+ * (characters) and Appearances & links tabs.
+ */
 export function EntityDetail({ e }: { e: Entity }) {
-  const [tab, setTab] = useState<'profile' | 'progress' | 'links'>('profile')
+  const [tab, setTab] = useState<'profile' | 'history' | 'progress' | 'links'>('profile')
   const menu = useMenu()
   const set = (patch: Partial<Entity>, tag?: string) => patchEntity(e.id, patch, tag)
   const [names, setNames] = useState(false)
@@ -107,6 +112,11 @@ export function EntityDetail({ e }: { e: Entity }) {
           <button className={tab === 'profile' ? 'on' : ''} onClick={() => setTab('profile')}>
             Profile
           </button>
+          {isTracked(e) && (
+            <button className={tab === 'history' ? 'on' : ''} onClick={() => setTab('history')}>
+              {isChar ? 'Whereabouts' : 'Holders'}
+            </button>
+          )}
           {isChar && (
             <button className={tab === 'progress' ? 'on' : ''} onClick={() => setTab('progress')}>
               Progression
@@ -118,6 +128,7 @@ export function EntityDetail({ e }: { e: Entity }) {
         </div>
 
         {tab === 'profile' && <EntityProfile e={e} set={set} />}
+        {tab === 'history' && isTracked(e) && <History e={e} />}
         {tab === 'progress' && isChar && <Progression e={e} />}
         {tab === 'links' && <Links e={e} />}
       </div>

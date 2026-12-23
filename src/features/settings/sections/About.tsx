@@ -24,7 +24,8 @@ export function About() {
       </p>
       <p className="set-intro">
         Your stories live on this computer: in this browser and, if you choose, in a folder of Markdown files. There is
-        no server, account, or tracking.
+        no server, account, or tracking. If you connect an AI assistant, the story text it reads goes to the company
+        behind your AI app.
       </p>
       <p className="muted small set-intro">
         Fonts: Figtree, Fraunces, Literata, Newsreader, Atkinson Hyperlegible Next and JetBrains Mono, all under the SIL

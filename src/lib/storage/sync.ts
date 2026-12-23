@@ -107,9 +107,18 @@ export class StoryFolder {
       if (files.has(path) || !recordKind(path) || outside(path) || this.unreadable.has(path)) continue
       const { data } = parseFrontmatter(await file.text())
       const adopted = this.adopted.get(path)
-      const stale = typeof data.id === 'string' ? pathOf.get(data.id) !== path : !!adopted && pathOf.has(adopted)
+      let stale: boolean
+      let deleted: boolean
+      if (recordKind(path) === 'suggestions') {
+        // None are left, or the chapter they were for has gone; only the latter deletes anything.
+        stale = true
+        deleted = !p.chapters.some((c) => c.id === data.chapter)
+      } else {
+        stale = typeof data.id === 'string' ? pathOf.get(data.id) !== path : !!adopted && pathOf.has(adopted)
+        deleted = typeof data.id === 'string' && !pathOf.has(data.id)
+      }
       if (!stale) continue
-      if (typeof data.id === 'string' && !pathOf.has(data.id)) {
+      if (deleted) {
         await trashStoryFile(this.dir, path, file)
         this.mtimes.delete(path)
         this.known.delete(path)

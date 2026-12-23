@@ -252,3 +252,24 @@
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
 }
+
+/* Suggestions: a fix is underlined, a rewrite washed, a note double-underlined. */
+.cm-suggestion {
+  cursor: pointer;
+  text-underline-offset: 0.25em;
+}
+.cm-suggestion.fix {
+  text-decoration: underline dotted var(--accent);
+  text-decoration-thickness: 2px;
+}
+.cm-suggestion.rewrite {
+  background: color-mix(in srgb, var(--accent-2) 18%, transparent);
+  box-shadow: 0 1px 0 var(--accent-2);
+}
+.cm-suggestion.note {
+  text-decoration: underline double var(--ok);
+}
+.cm-suggestion.active {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 3px;
+}

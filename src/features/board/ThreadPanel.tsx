@@ -1,7 +1,7 @@
 import { Trash, X } from 'lucide-react'
 import type { Board, Project, Thread } from '../../lib/types'
 import { Swatches } from '../../components/ui'
-import { cardTitle } from './cards'
+import { cardTitle } from '../../lib/model'
 
 const SUGGESTED = [
   'loves',

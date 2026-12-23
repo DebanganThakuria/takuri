@@ -28,9 +28,13 @@ export function migrate(p: Project): Project {
         .filter((c) => c.volumeId === v.id)
         .toSorted((a, b) => a.order - b.order)
         .forEach((c, i) => (c.order = i))
-    for (const c of d.chapters) c.snapshots ??= []
+    for (const c of d.chapters) {
+      c.snapshots ??= []
+      c.suggestions ??= []
+    }
     for (const e of d.entities) {
       e.progression ??= []
+      e.history ??= []
       e.fields ??= []
       e.aliases ??= []
       e.tags ??= []

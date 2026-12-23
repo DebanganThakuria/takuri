@@ -4,11 +4,13 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+import { PORT as ASSISTANT_PORT } from './src/lib/assistant/protocol.ts'
 
 /**
  * Adds a strict Content Security Policy to built pages. Takuri never talks to a
  * network: scripts run only from the app itself (inline scripts are allowed by
- * hash), and nothing can be fetched, framed or posted anywhere.
+ * hash), and nothing can be fetched, framed or posted anywhere. The one socket
+ * allowed is to takuri-mcp on this computer, which the app opens once paired.
  * The dev server is left alone, since hot reload needs inline scripts and a socket.
  */
 function contentSecurityPolicy(): Plugin {
@@ -50,7 +52,7 @@ function policyFor(html: string) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    `connect-src 'self' ws://127.0.0.1:${ASSISTANT_PORT}`,
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'none'",

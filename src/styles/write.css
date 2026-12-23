@@ -417,3 +417,202 @@
   opacity: 0.35;
   cursor: default;
 }
+
+/* Suggestions: the Review tab, the card beside a passage and the comparison of a rewrite. */
+/* Four tabs and the close button share the panel's width. */
+.insp-tabs {
+  padding-inline: 0.5rem;
+}
+.insp-tabs .seg button {
+  padding: 0 0.35rem;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.badge {
+  min-width: 1.05rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}
+.review-all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+.sugg {
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r);
+  background: var(--surface);
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+.sugg.rewrite {
+  border-left-color: var(--accent-2);
+}
+.sugg.note {
+  border-left-color: var(--ok);
+}
+.sugg.outdated {
+  border-style: dashed;
+}
+.sugg-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.sugg-kind {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.sugg-old {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-2);
+  font-style: italic;
+}
+.sugg-change,
+.sugg-text,
+.sugg-quote {
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sugg-change {
+  line-height: 1.6;
+}
+/* A true rewrite: what was there in a few lines, then the new text. Compare shows both in full. */
+.sugg-change.rewritten > * {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sugg-change.rewritten > del {
+  -webkit-line-clamp: 2;
+  margin-bottom: 0.3rem;
+}
+.sugg-change del + ins {
+  margin-left: 0.25em;
+}
+.sugg-change del,
+.sugg-change ins {
+  padding-inline: 1px;
+  border-radius: 2px;
+}
+/* A comma or a space on its own is easy to miss: give it room and an edge. */
+.sugg-change .lone {
+  padding-inline: 0.3em;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent);
+}
+.sugg-change del {
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.sugg-change ins {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--ok) 18%, transparent);
+}
+.sugg-quote {
+  margin: 0 0 0.3rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line-2);
+  color: var(--text-2);
+  font-style: italic;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sugg-reason {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+.sugg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+.sugg-card {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+  overflow: auto;
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: pop 0.14s var(--ease);
+}
+.sugg-card .sugg {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+.sugg-card .sugg-body {
+  min-height: 3rem;
+  overflow: auto;
+}
+.sugg-why {
+  margin-bottom: 0.8rem;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.compare section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.compare-text mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+.compare-text {
+  flex: 1;
+  min-height: 14rem;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-family: var(--font-prose);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.textarea.compare-text {
+  border-color: var(--line-2);
+  field-sizing: content;
+}
+
+@media (max-width: 760px) {
+  .compare {
+    grid-template-columns: 1fr;
+  }
+  .compare-text {
+    min-height: 8rem;
+    max-height: 24vh;
+  }
+}
