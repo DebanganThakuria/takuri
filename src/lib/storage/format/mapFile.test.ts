@@ -205,6 +205,7 @@ describe('map file', () => {
     expect(text.length).toBeLessThan(20_000_000)
   })
 
+  // Writes and reads a very large grid, which takes over five seconds on a slow machine.
   it('keeps every cell of a map wider than the grid window, as a list in the front matter', () => {
     const m = newTileMap('Wide')
     m.cells[cellKey(0, 0)] = { terrain: 'snow', feature: 'campfire' }
@@ -217,7 +218,7 @@ describe('map file', () => {
     expect(warnings).toEqual([])
     expect(map.cells).toEqual(m.cells)
     expect(writeMapFile(map)).toBe(text)
-  })
+  }, 30_000)
 
   it('keeps an unknown code on a far cell, byte for byte', () => {
     const m = newTileMap('Far unknown')

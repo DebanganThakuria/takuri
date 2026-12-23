@@ -38,6 +38,8 @@ test('a new story, from the welcome screen to the shelf', async ({ app, page }) 
     await page.keyboard.type('Rain fell on the "old" city.\n\n> TODO: add a villain\nKael met ', { delay: 2 })
     await page.keyboard.type('[[Mir')
     await expect(page.locator('.cm-tooltip-autocomplete')).toBeVisible()
+    // The editor takes no Enter for the list's first 75 ms, so that nobody picks a name they had no time to see.
+    await page.waitForTimeout(150)
     await page.keyboard.press('Enter')
     await page.keyboard.type(' at dawn.', { delay: 2 })
     await expect
