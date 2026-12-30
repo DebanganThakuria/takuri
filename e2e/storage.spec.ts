@@ -18,6 +18,23 @@ test('the first run asks for a folder before anything else', async ({ app, page 
   await expect(page.locator('.library-folder')).toContainText('Takuri')
 })
 
+test('line breaks in the premise on the home page are kept', async ({ app, page }) => {
+  await app.openSample()
+  await app.saved()
+  await page.evaluate(() => (location.hash = '#/'))
+  const premise = page.getByRole('textbox', { name: 'Premise' })
+  await premise.fill('From the diary.\n\nI first saw him on a train.')
+  await premise.press('End')
+  await premise.press('Enter')
+  await premise.pressSequentially('He took three almonds.')
+  const text = 'From the diary.\n\nI first saw him on a train.\nHe took three almonds.'
+  await expect(premise).toHaveValue(text)
+  await expect.poll(async () => (await disk(page))['the-ashen-crown/story.md'], { timeout: 5000 }).toContain(text)
+  await app.saved()
+  await page.reload()
+  await expect(premise).toHaveValue(text)
+})
+
 test('a pause writes the story to disk in the new layout', async ({ app, page }) => {
   const ids = await app.openSample()
   await app.saved()

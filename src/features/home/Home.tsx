@@ -103,7 +103,7 @@ export function Home() {
               className="ghost-input dash-premise"
               value={p.synopsis}
               placeholder="What is this story about? One or two sentences."
-              onChange={(v) => update((d) => void (d.synopsis = v.replace(/\n/g, ' ')), 'synopsis')}
+              onChange={(v) => update((d) => void (d.synopsis = v), 'synopsis')}
               ariaLabel="Premise"
             />
             <p className="dash-meta faint small">
