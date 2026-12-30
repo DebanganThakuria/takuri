@@ -6,6 +6,12 @@ All notable changes to Takuri are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-30
+
+### Fixed
+
+- Editing the premise on the home page keeps its line breaks. It used to turn all of them into spaces.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
