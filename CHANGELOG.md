@@ -6,6 +6,12 @@ All notable changes to Takuri are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-31
+
+### Changed
+
+- Dragging a chapter to a new place, in the manuscript list or the plot outline, asks before it moves.
+
 ## [1.1.1] - 2026-12-30
 
 ### Fixed
