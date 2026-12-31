@@ -12,6 +12,10 @@ All notable changes to Takuri are listed here. The format follows
 
 - Dragging a chapter to a new place, in the manuscript list or the plot outline, asks before it moves.
 
+### Security
+
+- The assistant's connector uses `ws` 8.23.4, which fixes four ways a bad message could make it hang or crash.
+
 ## [1.1.1] - 2026-12-30
 
 ### Fixed
