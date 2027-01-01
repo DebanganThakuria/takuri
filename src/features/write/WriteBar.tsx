@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Columns2, Eye, Maximize2, Minimize2, PanelLeft, PanelRight, PenLine, Type } from 'lucide-react'
+import { Columns2, Eye, Maximize2, Minimize2, PanelLeft, PanelRight, PenLine } from 'lucide-react'
 import { useStore } from '../../lib/store'
 import { patchChapter } from '../../lib/actions'
 import { EDITOR_SIZE } from '../../lib/settings'
@@ -103,13 +103,6 @@ export const WriteBar = memo(function WriteBar({
         </button>
       </div>
       <SprintButton />
-      <button
-        className={`icon-btn hide-sm ${settings.typewriter ? 'active' : ''}`}
-        title="Typewriter scrolling"
-        onClick={() => useStore.getState().setSettings({ typewriter: !settings.typewriter })}
-      >
-        <Type />
-      </button>
       <button
         className="icon-btn"
         title={focus ? 'Leave focus mode (Esc)' : 'Focus mode (⌘\\)'}

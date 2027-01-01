@@ -19,7 +19,6 @@ export const DEFAULT_SETTINGS: Settings = {
   editorLineHeight: 1.75,
   editorWidth: 720,
   editorMode: 'write',
-  typewriter: false,
   spellcheck: true,
   showWordCount: true,
   smartQuotes: true,

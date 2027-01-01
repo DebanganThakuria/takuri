@@ -6,6 +6,12 @@ All notable changes to Takuri are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.3] - 2027-01-01
+
+### Removed
+
+- Typewriter scrolling. It moved the whole page every time you clicked or moved the cursor.
+
 ## [1.1.2] - 2026-12-31
 
 ### Changed
