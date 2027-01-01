@@ -265,7 +265,6 @@ export interface Settings {
   editorLineHeight: number
   editorWidth: number
   editorMode: 'write' | 'split' | 'preview'
-  typewriter: boolean
   spellcheck: boolean
   showWordCount: boolean
   smartQuotes: boolean

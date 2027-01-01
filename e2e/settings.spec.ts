@@ -82,14 +82,14 @@ test.describe('writing', () => {
     expect((await app.settings()).showWordCount).toBe(false)
   })
 
-  test('typewriter scrolling and snapshots on leave are saved', async ({ app, page }) => {
+  test('spell check and snapshots on leave are saved', async ({ app, page }) => {
     await app.openSample()
     await app.go('#/settings/writing')
     const before = await app.settings()
-    await page.getByRole('switch', { name: 'Typewriter scrolling' }).click()
+    await page.getByRole('switch', { name: 'Spell check' }).click()
     await page.getByRole('switch', { name: 'Snapshot on leave' }).click()
     const after = await app.settings()
-    expect(after.typewriter).toBe(!before.typewriter)
+    expect(after.spellcheck).toBe(!before.spellcheck)
     expect(after.snapshotOnLeave).toBe(!before.snapshotOnLeave)
   })
 })

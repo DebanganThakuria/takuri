@@ -20,7 +20,6 @@ import { dispatchResolution, followStory, markSuggestion, reviewStepOf, reviewin
 import { sceneBreaks } from './sceneBreaks'
 import { smartQuotes } from './smartQuotes'
 import { todos } from './todos'
-import { typewriter } from './typewriter'
 import { entityCompletions, wikiLinks } from './wikiLinks'
 import '../../styles/editor.css'
 
@@ -64,7 +63,7 @@ interface EditorProps {
 }
 
 /** The extensions that follow the writer's settings, swapped in place when they change. */
-function settingsExtensions(spellcheck: boolean, quotes: boolean, typewriterScroll: boolean): Extension[] {
+function settingsExtensions(spellcheck: boolean, quotes: boolean): Extension[] {
   const ext: Extension[] = [
     EditorView.contentAttributes.of({
       'aria-label': 'Chapter text',
@@ -74,7 +73,6 @@ function settingsExtensions(spellcheck: boolean, quotes: boolean, typewriterScro
     }),
   ]
   if (quotes) ext.push(Prec.highest(smartQuotes))
-  if (typewriterScroll) ext.push(typewriter)
   return ext
 }
 
@@ -105,7 +103,7 @@ function DocumentEditor({
   const linkRef = useLatest({ onOpenEntity, onMissingEntity })
   const initial = useRef({ docKey, value, placeholder, autoFocus })
   const settings = useStore((s) => s.settings)
-  const { spellcheck, smartQuotes: quotes, typewriter: typewriterScroll } = settings
+  const { spellcheck, smartQuotes: quotes } = settings
   const options = useRef(new Compartment())
   const external = useRef(false)
   const reviewRef = useLatest(review)
@@ -204,9 +202,9 @@ function DocumentEditor({
   // Apply the writer's settings now, and again whenever they change.
   useEffect(() => {
     viewRef.current?.dispatch({
-      effects: options.current.reconfigure(settingsExtensions(spellcheck, quotes, typewriterScroll)),
+      effects: options.current.reconfigure(settingsExtensions(spellcheck, quotes)),
     })
-  }, [spellcheck, quotes, typewriterScroll])
+  }, [spellcheck, quotes])
 
   // Keep the typeset heading in step with the chapter's number and title.
   const kicker = heading?.kicker

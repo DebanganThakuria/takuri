@@ -2,7 +2,7 @@ import { produce } from 'immer'
 import { describe, expect, it } from 'vitest'
 import { change, entry, openSample, project } from '../test/assistant'
 import { MemDir } from '../test/memfs'
-import { appendChapter, appendVolume, removeChapter, removeEntity } from './actions'
+import { appendChapter, appendVolume, moveChapter, orderedChapters, removeChapter, removeEntity } from './actions'
 import { adoptStrays, newEntity } from './model'
 import { sampleProject } from './sample'
 import type { Project } from './types'
@@ -39,6 +39,51 @@ describe('a chapter added after a deletion', () => {
     })
     const places = p.chapters.map((c) => `${c.volumeId} ${c.order}`)
     expect(new Set(places).size).toBe(places.length)
+  })
+})
+
+/** Two volumes: A, B, C in the first and D in the second. */
+const twoVolumes = () => {
+  const ids: Record<string, string> = {}
+  const p = produce(sampleProject(), (d) => {
+    d.chapters = []
+    d.volumes = []
+    ids.one = appendVolume(d, 'One').id
+    ids.two = appendVolume(d, 'Two').id
+    for (const t of ['A', 'B', 'C']) ids[t] = appendChapter(d, ids.one, t).id
+    ids.D = appendChapter(d, ids.two, 'D').id
+  })
+  return { p, ids }
+}
+
+const layout = (p: Project) => orderedChapters(p).map((c) => `${c.title}${c.order}`)
+
+describe('moving a chapter', () => {
+  it('puts it before or after another one', () => {
+    const { p, ids } = twoVolumes()
+    expect(layout(produce(p, (d) => moveChapter(d, ids.C, { chapterId: ids.A, side: 'before' })))).toEqual([
+      'C0',
+      'A1',
+      'B2',
+      'D0',
+    ])
+    expect(layout(produce(p, (d) => moveChapter(d, ids.A, { chapterId: ids.B, side: 'after' })))).toEqual([
+      'B0',
+      'A1',
+      'C2',
+      'D0',
+    ])
+  })
+
+  it('renumbers both volumes when it changes volume', () => {
+    const { p, ids } = twoVolumes()
+    expect(layout(produce(p, (d) => moveChapter(d, ids.A, { volumeId: ids.two })))).toEqual(['B0', 'C1', 'D0', 'A1'])
+  })
+
+  it('leaves the story alone when dropped on itself or when its spot is gone', () => {
+    const { p, ids } = twoVolumes()
+    expect(produce(p, (d) => moveChapter(d, ids.A, { chapterId: ids.A, side: 'after' }))).toBe(p)
+    expect(produce(p, (d) => moveChapter(d, ids.A, { chapterId: 'gone', side: 'after' }))).toBe(p)
   })
 })
 

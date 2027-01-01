@@ -4,32 +4,16 @@ import { useStore } from '../../lib/store'
 import { addChapter, orderedChapters } from '../../lib/actions'
 import { fmtNum, plural } from '../../lib/util'
 import { wordsOf } from '../../lib/cache'
+import { dropChapter } from '../write/dropChapter'
 import { OutlineCard } from './OutlineCard'
 
 /** Every chapter as a card, by volume; drag cards to reorder. */
 export function Outline() {
   const p = useStore((s) => s.project)!
-  const update = useStore((s) => s.update)
   const [drag, setDrag] = useState<{ id: string; over?: string } | null>(null)
   const volumes = p.volumes.toSorted((a, b) => a.order - b.order)
   const drop = (targetId: string) => {
-    if (!drag || drag.id === targetId) return setDrag(null)
-    update((d) => {
-      const moving = d.chapters.find((c) => c.id === drag.id)!
-      const target = d.chapters.find((c) => c.id === targetId)!
-      const list = d.chapters
-        .filter((c) => c.volumeId === target.volumeId && c.id !== moving.id)
-        .toSorted((a, b) => a.order - b.order)
-      const idx = list.findIndex((c) => c.id === target.id)
-      list.splice(idx, 0, moving)
-      const oldVol = moving.volumeId
-      moving.volumeId = target.volumeId
-      list.forEach((c, i) => (c.order = i))
-      d.chapters
-        .filter((c) => c.volumeId === oldVol)
-        .toSorted((a, b) => a.order - b.order)
-        .forEach((c, i) => (c.order = i))
-    })
+    if (drag) void dropChapter(drag.id, { chapterId: targetId, side: 'before' })
     setDrag(null)
   }
   const numbers = new Map(orderedChapters(p).map((c, i) => [c.id, i + 1]))

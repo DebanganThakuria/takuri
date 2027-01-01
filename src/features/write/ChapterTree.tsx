@@ -18,6 +18,7 @@ import {
   addChapter,
   addVolume,
   deleteChapter,
+  moveChapter,
   orderedChapters,
   patchChapter,
   takeSnapshot,
@@ -28,6 +29,7 @@ import { countWords, fmtNum, uid, now } from '../../lib/util'
 import { wordsOf } from '../../lib/cache'
 import { confirmAction, useMenu } from '../../components/ui'
 import { ChapterRow, type RowApi } from './ChapterRow'
+import { dropChapter } from './dropChapter'
 
 /** The tree follows the project a beat behind typing, so keystrokes stay instant. */
 export function ChapterTree({ activeId, onPick }: { activeId?: string; onPick: () => void }) {
@@ -55,25 +57,8 @@ const ChapterTreeView = memo(function ChapterTreeView({
     if (!drag) return
     const { id, over, pos, vol } = drag
     setDrag(null)
-    if (!over && !vol) return
-    update((d) => {
-      const moving = d.chapters.find((c) => c.id === id)
-      if (!moving) return
-      const target = over ? d.chapters.find((c) => c.id === over) : undefined
-      const volId = target?.volumeId ?? vol!
-      const list = d.chapters.filter((c) => c.volumeId === volId && c.id !== id).toSorted((a, b) => a.order - b.order)
-      let idx = target ? list.findIndex((c) => c.id === target.id) + (pos === 'after' ? 1 : 0) : list.length
-      if (idx < 0) idx = list.length
-      list.splice(idx, 0, moving)
-      const oldVol = moving.volumeId
-      moving.volumeId = volId
-      list.forEach((c, i) => (c.order = i))
-      if (oldVol !== volId)
-        d.chapters
-          .filter((c) => c.volumeId === oldVol)
-          .toSorted((a, b) => a.order - b.order)
-          .forEach((c, i) => (c.order = i))
-    })
+    if (over) void dropChapter(id, { chapterId: over, side: pos ?? 'before' })
+    else if (vol) void dropChapter(id, { volumeId: vol })
   }
 
   const chapterMenu = (e: MouseEvent, c: Chapter) =>
@@ -104,17 +89,7 @@ const ChapterTreeView = memo(function ChapterTreeView({
         .map((v) => ({
           label: `Move to ${v.title}`,
           icon: <ArrowRightLeft />,
-          run: () =>
-            update((d) => {
-              const x = d.chapters.find((y) => y.id === c.id)!
-              const from = x.volumeId
-              x.order = d.chapters.filter((y) => y.volumeId === v.id).length
-              x.volumeId = v.id
-              d.chapters
-                .filter((y) => y.volumeId === from)
-                .toSorted((a, b) => a.order - b.order)
-                .forEach((y, i) => (y.order = i))
-            }),
+          run: () => update((d) => moveChapter(d, c.id, { volumeId: v.id })),
         })),
       { sep: true, label: '' },
       {

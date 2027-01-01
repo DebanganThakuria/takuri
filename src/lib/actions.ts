@@ -177,6 +177,26 @@ export function flushWordLog() {
   )
 }
 
+/** Where a chapter can be put: next to another one, or at the end of a volume. */
+export type ChapterSpot = { chapterId: string; side: 'before' | 'after' } | { volumeId: string }
+
+/** Moves a chapter in a draft and renumbers the volumes it touches. Does nothing if the chapter or its spot is gone. */
+export function moveChapter(d: Draft<Project>, id: string, spot: ChapterSpot) {
+  const moving = d.chapters.find((c) => c.id === id)
+  const beside = 'chapterId' in spot ? d.chapters.find((c) => c.id === spot.chapterId) : undefined
+  const volumeId = 'volumeId' in spot ? spot.volumeId : beside?.volumeId
+  if (!moving || moving === beside || !d.volumes.some((v) => v.id === volumeId)) return
+  const others = (vid: string) =>
+    d.chapters.filter((c) => c.volumeId === vid && c !== moving).toSorted((a, b) => a.order - b.order)
+
+  others(moving.volumeId).forEach((c, i) => (c.order = i))
+  const list = others(volumeId!)
+  const at = beside && 'side' in spot ? list.indexOf(beside) + (spot.side === 'after' ? 1 : 0) : list.length
+  list.splice(at, 0, moving)
+  moving.volumeId = volumeId!
+  list.forEach((c, i) => (c.order = i))
+}
+
 /** Delete a chapter and clear its board cards, events and plants; offers Undo. */
 export function deleteChapter(id: string) {
   const c = S().project?.chapters.find((x) => x.id === id)

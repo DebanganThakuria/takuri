@@ -89,9 +89,6 @@ export function Writing() {
         <Row label="Spell check">
           <Toggle on={s.spellcheck} onChange={(v) => set({ spellcheck: v })} label="Spell check" />
         </Row>
-        <Row label="Typewriter scrolling" hint="Keep the line you are writing in the middle of the screen.">
-          <Toggle on={s.typewriter} onChange={(v) => set({ typewriter: v })} label="Typewriter scrolling" />
-        </Row>
         <Row label="Show word count">
           <Toggle on={s.showWordCount} onChange={(v) => set({ showWordCount: v })} label="Show word count" />
         </Row>
